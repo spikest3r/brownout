@@ -1,0 +1,64 @@
+/* Leaderboard panel (home screen) and the score-post form (results screen). */
+.leaderboard {
+  max-width: 720px;
+  margin: 28px auto 40px;
+  padding: 20px clamp(16px, 3vw, 28px);
+  background: var(--ps-panel);
+  border: 1px solid var(--ps-line);
+  color: var(--ps-copy);
+}
+.leaderboardHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.leaderboard h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 18px;
+  color: var(--ps-copy);
+}
+.boardToggle { display: inline-flex; border: 1px solid var(--ps-line); }
+.boardToggle button {
+  padding: 8px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--ps-muted);
+  font: 600 14px Arial, Helvetica, sans-serif;
+  cursor: pointer;
+}
+.boardToggle button[aria-pressed="true"] { background: var(--ps-panel-raised); color: var(--ps-accent); }
+.boardNote { margin: 10px 0 0; color: var(--ps-muted); font-size: 14px; }
+.boardRows { list-style: none; margin: 12px 0 0; padding: 0; }
+.boardRows li {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 4px;
+  border-top: 1px solid var(--ps-line);
+  font-size: 16px;
+}
+.boardRank { color: var(--ps-muted); font-variant-numeric: tabular-nums; }
+.boardName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boardName small { color: var(--ps-muted); }
+.boardScore { font-weight: 700; font-variant-numeric: tabular-nums; }
+.boardRows li.boardYou { color: var(--ps-accent); }
+.boardMe { margin: 10px 0 0; color: var(--ps-muted); font-size: 14px; }
+
+.postBox { margin: 16px 0 4px; }
+.postNote { margin: 0 0 10px; color: var(--ps-muted); font-size: 14px; }
+.postDone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 4px;
+  color: var(--ps-accent);
+  font-size: 15px;
+}
+.postBox .guessBox { margin-bottom: 12px; }
+.postBox .actions { margin-top: 0; }

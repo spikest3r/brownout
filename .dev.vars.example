@@ -1,0 +1,3 @@
+# Copy this file to .dev.vars (git-ignored) and choose your own developer passcode.
+# Local development reads it; deployed Workers use the secret set by `npx wrangler secret put PIT_DEVELOPER_PASSCODE`.
+PIT_DEVELOPER_PASSCODE=choose-a-passcode

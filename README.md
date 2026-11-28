@@ -1,33 +1,127 @@
 # Pit Shift
 
-Pit Shift is an independent pixel-art naming game for FLL, FTC, FRC and makers. Players start at a competition field title screen, then choose today's match, a previous match, or a practice round. Each daily match has five prompts. Scores range from 10 points for a Kit Part answer to 100 for Blue Banner. The daily schedule uses Pacific time.
+Pit Shift is an independent pixel-art naming game for FLL, FTC, FRC and makers. Players start at a competition field title screen and pick today's match, a match from the last 30 days, or a practice round. Each match has five prompts. Answers score from 10 points (Kit Part) to 100 points (Blue Banner), and every point drives the team 10 meters toward Einstein. The daily schedule follows Pacific time.
 
-## Prerelease replays
+## Features
 
-After a match, **Replay this match** starts the selected date’s published questions with a fresh score. The original scorecard stays available from the title screen or archive. Set `REPLAY_ENABLED` to `false` in `lib/game.mjs` and redeploy to turn off the replay button and API before release.
+- **Daily match:** five prompts per day, rotating automatically through a built-in bank of 213 starter questions.
+- **Leaderboard:** post your daily score under a name, then see the top 10 for **Today** or **All-time** on the title screen.
+- **Match archive:** replay any match from the last 30 days.
+- **Replays:** after a match, **Replay this match** starts the same questions with a fresh score. Set `REPLAY_ENABLED` to `false` in `lib/game.ts` to turn it off.
+- **Practice field:** a single-prompt sandbox.
+- **Developer desk** (`/developer`): a passcode-protected editor for writing and publishing questions.
+
+## Requirements
+
+- Node.js 22.18 or newer, and npm
+- A Cloudflare account (the free plan includes Workers and D1)
+
+## Quick start (run locally)
+
+```sh
+npm ci
+cp .dev.vars.example .dev.vars      # then edit it and choose a developer passcode
+npm run db:migrate:local             # creates the local database tables
+npm run dev                          # hot reload, see the URL it prints
+```
+
+To run the built app through Wrangler instead, use `npm start` (http://127.0.0.1:8787). Run `npm run db:migrate:local` first.
+
+## Publish on Cloudflare
+
+**1. Set up the database (once)**
+
+```sh
+npm ci
+npm run setup:cloudflare
+```
+
+This signs you in to Cloudflare, creates the D1 database `pit-shift`, saves its ID to `wrangler.jsonc`, and applies the migrations in `drizzle/`. It is safe to run again. Commit the updated `wrangler.jsonc` so the deployed site uses this database. The ID is not a secret.
+
+**2. Deploy**
+
+Either deploy from your terminal:
+
+```sh
+npm run deploy
+```
+
+…or connect the repository in the Cloudflare dashboard: **Workers & Pages → Create → Import a repository**, choose this repo and branch, then set:
+
+- **Build command:** `npm run build`
+- **Deploy command:** `npx wrangler deploy --config dist/server/wrangler.json`
+
+**3. Set the developer passcode (once, after the first deploy)**
+
+```sh
+npx wrangler secret put PIT_DEVELOPER_PASSCODE
+```
+
+Or set it in the dashboard under your Worker's **Settings → Variables and Secrets**. Then open `/developer` on your site and sign in.
+
+**Updating later:** push your changes and deploy again (`npm run deploy`, or the dashboard build). If you add a migration in `drizzle/`, also run `npm run db:migrate:remote`.
+
+**Backing up the database:** questions, match runs, scores, and player names live in D1, not in the repository. Export before resetting:
+
+```sh
+npx wrangler d1 export pit-shift --remote --output backup.sql
+```
+
+## Leaderboard
+
+- After a daily match, the results screen lets the player post their score. The first post asks for a name: 3–16 letters, numbers, spaces, `-` or `_`. Names are unique, ignoring case and punctuation. A basic profanity and impersonation filter applies; its lists are in `lib/names.ts`.
+- A player is identified by a cookie on their device. No account or login is needed. Clearing cookies starts a new player.
+- A name can be changed once every 24 hours. Scores stay with the player.
+- The title screen shows the top 10 for **Today** and **All-time** (total points across posted matches).
+- Scores are computed on the server from the saved match. The browser never sends a score.
 
 ## Developer desk
 
-Visit `/developer` and enter the configured team passcode. Choose **Today**, **Tomorrow**, or a calendar date, then choose one of five question slots. **Start blank** clears the editor for a new question. Enter a prompt and category. Paste comma- or newline-separated answers into the five rarity boxes. Each entry scores at the rarity of its box. To use a display name for synonyms, enter a group such as `Torx bit | star bit | star`. **Save draft** keeps edits in the database. **Publish question** makes that round available on the selected date. Days without a custom question use rotating starter prompts.
+Open `/developer` and enter the passcode. Pick **Today**, **Tomorrow**, or a calendar date, then choose one of the five question slots.
 
-The searchable **Question bank** in the desk shows all 213 starter prompts, even when those prompts are not in today's five slots. It covers FIRST teams, 2026 Championship honorees, awards, districts, game history, scouting, robot systems, electronics, software, and fabrication. Each prompt has at least 10 named answers. Select a bank to inspect its answers and aliases. **Load into Qxx draft** copies it into the selected dated slot; publish to replace that slot. The five earlier expanded engineering banks have at least 100 accepted phrases each (names and aliases together).
+- **Start blank** clears the editor for a new question.
+- Enter a prompt and a category.
+- Paste answers into the five rarity boxes, separated by commas or new lines. Each answer scores at its box's rarity.
+- To give an answer synonyms, write them as a group: `Torx bit | star bit | star`. The first name is shown on the scorecard.
+- **Save draft** keeps your edits. **Publish question** makes the round live on the selected date.
+- Days without a published question use the rotating starter prompts.
+- The **Question bank** lists all 213 starter prompts, with their answers and aliases. **Load into Qxx draft** copies one into the selected slot.
 
-Names and aliases are matched independently of case, whitespace, punctuation, and accents. Close spellings, adjacent transpositions, and reordered words can produce a “Did you mean…?” choice. Confirming a suggestion submits the selected answer for its usual points. Daily matches and replays pick up the latest published answer bank on their next guess. Replacing a visible prompt asks the player to answer the updated question. Completed rounds retain the scores they earned.
+Locking the desk, or waiting four hours, ends the session.
 
-## Operation
+### How answers are matched
 
-The backend uses D1 (`DB`). Configure `PIT_DEVELOPER_PASSCODE` as a server secret. Developer sign-in checks the passcode on the server and issues a four-hour HTTP-only session. Locking the desk revokes the session. No AI account or API project is required.
+Matching ignores case, spacing, punctuation, and accents. Close spellings, letter swaps, and reordered words produce a "Did you mean…?" suggestion. Confirming a suggestion scores it like a normal answer. Matches use the latest published answer bank on the player's next guess. If a visible prompt is replaced, the player is asked to answer the new question. Completed rounds keep the scores they earned.
 
-## Hosting outside ChatGPT Sites
+## Scripts
 
-Putting this source ZIP in a GitHub repository does not host the app by itself. GitHub Pages serves static files, while this project also needs its server API routes and a Cloudflare D1 database. Deploy the app to a compatible full-stack host (the current build targets Cloudflare Workers), create and bind D1 as `DB`, apply the SQL migrations in `drizzle/`, and set `PIT_DEVELOPER_PASSCODE` as a server secret. A separate ChatGPT console is not needed at runtime.
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Run the app locally with hot reload |
+| `npm run build` | Build the app into `dist/` |
+| `npm start` | Build, then run the built app locally with Wrangler |
+| `npm run deploy` | Build and deploy to Cloudflare |
+| `npm run setup:cloudflare` | One-time D1 setup and remote migrations |
+| `npm run db:migrate:local` | Apply migrations to the local database |
+| `npm run db:migrate:remote` | Apply migrations to the deployed database |
+| `npm run db:generate` | Generate a migration in `drizzle/` after changing `db/schema.ts` |
+| `npm test` | Run the smoke test (`scripts/check-game.ts`) |
+| `npm run typecheck` | Type-check the project |
+| `npm run lint` | Lint the project |
 
-The starter schedule is calculated from the current Pacific date by `starter(day)` in `lib/seed.mjs`: five prompts rotate through a fixed set of 213 without repeating a question until the bank cycles. It changes automatically at the date boundary without a cron job or AI generation, and eventually repeats. Questions edited or published through the Developer Desk, player runs, and scorecards live in D1; moving only the source ZIP does not transfer those database records. Export and migrate D1 data separately if you want to preserve them on a new host.
+## Project layout
 
-Install dependencies with `npm ci`. Run `npm run build` and `node scripts/check-game.mjs` for smoke tests. Apply pending SQL migrations in `drizzle/` to the preview D1 database (in order) before using `npm start`. For example:
-
-```sh
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_tan_speedball.sql
+```
+app/          Pages and UI (Next/vinext app router, TypeScript and React)
+lib/          Game rules, answer matching, schedule, leaderboard, name rules, API handlers
+worker/       Cloudflare Worker entry point
+db/           Drizzle schema
+drizzle/      SQL migrations, applied in order
+public/       Pixel art, fonts, and the venue paintings
+scripts/      Setup script, build helper, and the smoke test
+wrangler.jsonc  Worker and D1 configuration
 ```
 
-The five venue paintings and the Team 2976 sprite are served from `public/circuit/`. Each match point drives the robot 10 meters along the route defined in `lib/circuit.mjs`. The pixel wordmark and UI icons can be regenerated with `node scripts/make-pixels.mjs`.
+## Credits and trademarks
+
+Pit Shift is an independent fan game. FIRST, FLL, FTC, FRC, and related names are trademarks of their owners, and this project is not affiliated with or endorsed by them.

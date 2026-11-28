@@ -15,6 +15,13 @@
       "when": 1795318671056,
       "tag": "0001_cooing_zombie",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1795862141772,
+      "tag": "0002_military_wildside",
+      "breakpoints": true
     }
   ]
 }
