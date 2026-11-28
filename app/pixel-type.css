@@ -1,0 +1,92 @@
+@font-face {
+  font-family: "VT323";
+  src: url("/fonts/vt323-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "VT323";
+  src: url("/fonts/vt323-latin-ext.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("/fonts/press-start-2p-latin.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+@font-face {
+  font-family: "Press Start 2P";
+  src: url("/fonts/press-start-2p-latin-ext.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+/* The reference uses VT323 for readable copy and Press Start 2P for small arcade UI. */
+body, body *, body *::before, body *::after {
+  font-family: "VT323", monospace !important;
+  font-weight: 400 !important;
+  font-synthesis: none;
+}
+.scoreboard, .scoreboard *, .matchHud, .matchHud *, .hudStage, .hudStage *,
+.sectionTag, .sectionTag *, .promptTop, .promptTop *,
+.finalScore, .finalScore *, .roundNumber, .roundPoints,
+.nextGameClock time, .nextGameClock time *, .answerEntry strong,
+.venueSelector, .venueSelector *, .odometer, .odometer *,
+.runStrip, .runStrip * {
+  font-family: "Press Start 2P", monospace !important;
+}
+
+/* VT323 has a shorter x-height, so give reading text enough room on every screen. */
+.coverCopy p { font-size: clamp(27px, 2.3vw, 32px); line-height: 1.12; }
+.primary, .secondary, .textBtn, .circuitPlay, .circuitPractice,
+.playingVenue .answerDock form .primary, .playingVenue .answerDock form .textBtn,
+.devPage .primary, .devPage .secondary {
+  font-size: 23px;
+  line-height: 1;
+}
+.venueFoot { font-size: 18px; }
+.devPage label { font-size: 21px; }
+.devPage .lockCard input { font-size: 26px; }
+.playingVenue .questionCard h2 { font-size: clamp(34px, 3.2vw, 42px); line-height: 1.08; letter-spacing: 0; }
+.playingVenue .questionCard .answerHint { font-size: 24px; line-height: 1.1; }
+.playingVenue .answerDock form input { font-size: 27px; }
+.sheet p, .sheet li, .lockCard p, .deskTitle p { font-size: 22px; line-height: 1.2; }
+.roundSummary small { font-size: 20px; }
+.roundSummary b { font-size: 27px; }
+.answerEntry b { font-size: 25px; }
+.answerEntry small { font-size: 19px; }
+.answerReviewHeading span, .answerCount { font-size: 19px; }
+.answerSearch input { font-size: 24px; }
+.nextGameClock { font-size: 22px; }
+.devPage input, .devPage select, .devPage textarea { font-size: 22px; }
+
+/* The fixed-width display font needs compact sizing in narrow controls. */
+.scoreboard .matchDate span, .scoreboard .matchDate b { font-size: 9px; letter-spacing: 0; }
+.scoreboard .dashLights { margin-inline: 8px; }
+.venueSelector .guideLink, .venueSelector .previewStops button { font-size: 9px; letter-spacing: 0; }
+.scoreActions button, .rarityFilters button { font-family: "Press Start 2P", monospace !important; font-size: 10px; line-height: 1.5; }
+.roundPoints { font-size: 11px; }
+.answerEntry strong { font-size: 10px; }
+
+@media (max-width: 570px) {
+  .coverCopy p { font-size: 22px; }
+  .primary, .secondary, .textBtn, .circuitPlay, .circuitPractice,
+  .playingVenue .answerDock form .primary, .playingVenue .answerDock form .textBtn,
+  .devPage .primary, .devPage .secondary { font-size: 20px; }
+  .playingVenue .questionCard h2 { font-size: 31px; }
+  .playingVenue .questionCard .answerHint { font-size: 21px; }
+  .playingVenue .answerDock form input { font-size: 24px; }
+  .scoreboard .matchDate span, .scoreboard .matchDate b { font-size: 7px; }
+  .roundSummary small { font-size: 17px; }
+  .roundSummary b { font-size: 23px; }
+}

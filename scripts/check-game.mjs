@@ -1,0 +1,165 @@
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+import fs from "node:fs";
+import { api } from "../lib/api.mjs";
+import { REPLAY_ENABLED, validateBank, dayOf } from "../lib/game.mjs";
+import {formatCountdown,nextPacificMidnight} from "../lib/daily-time.mjs";
+import { matchAnswer } from "../lib/match-answer.mjs";
+import { parseAnswerBoxes,formatAnswerBoxes } from "../lib/bulk-answers.mjs";
+import { seed,starter } from "../lib/seed.mjs";
+import { expandAnswers } from "../lib/expanded-answers.mjs";
+assert.equal(nextPacificMidnight(new Date("2026-03-08T08:00:00Z")),Date.parse("2026-03-09T07:00:00Z"));
+assert.equal(nextPacificMidnight(new Date("2026-11-01T07:00:00Z")),Date.parse("2026-11-02T08:00:00Z"));
+assert.equal(formatCountdown(3661000),"01:01:01");
+for (const q of seed) validateBank(q);
+assert(seed.length>=200);
+assert.equal(new Set(seed.map(q=>q.prompt)).size,seed.length);
+assert(seed.every(q=>q.answers.length>=10&&q.answers.length<=250));
+const cycle=Array.from({length:seed.length},(_,n)=>starter(new Date(Date.parse("2026-11-21")+Math.floor(n/5)*86400000).toISOString().slice(0,10))[n%5].prompt);
+assert.equal(new Set(cycle).size,seed.length,"A full rotation should visit each question once before repeating.");
+for(const q of seed)validateBank(expandAnswers(q));
+const broad=seed.slice(5,10);
+for(const q of broad){
+  const expanded=expandAnswers(q);
+  assert(new Set(expanded.answers.flatMap(a=>[a.name,...a.aliases]).map(s=>s.toLowerCase().replace(/[^a-z0-9]/g,""))).size>=100,q.prompt);
+  assert.deepEqual(expandAnswers(expanded),expanded,"Supplemental answers must not multiply when a round reloads.");
+}
+const customBroad={...broad[2],answers:[{name:"Signal light",aliases:["custom lamp"],tier:4}]};
+assert.equal(matchAnswer(expandAnswers(customBroad).answers,"custom lamp").answer.tier,4);
+assert.equal(matchAnswer(expandAnswers(customBroad).answers,"LED").answer.name,"LED");
+for(const [question,guess,expected] of [
+  [broad[0],"acme lead screw","Acme screw"],
+  [broad[1],"toe hold down clamp","Toe clamp"],
+  [broad[2],"robot signal light","Signal light"],
+  [broad[3],"deep groove ball bearing","Ball bearing"],
+  [broad[4],"depth gage","Depth gauge"],
+]){
+ const result=matchAnswer(expandAnswers(question).answers,guess);
+ assert.equal(result.answer?.name??result.suggestions?.[0],expected);
+}
+const rawBits="phillipsbit,phillips,star,starbit,impact,impactbit";
+const pasted=parseAnswerBoxes([rawBits,"","", "",""]);
+assert.deepEqual(pasted.map(a=>a.name),rawBits.split(","));
+for(const name of rawBits.split(","))assert.equal(matchAnswer(pasted,name).answer.tier,0);
+for(const q of seed){
+  const rebuilt=validateBank({...q,answers:parseAnswerBoxes(formatAnswerBoxes(q.answers))});
+  assert.deepEqual(rebuilt,validateBank(q));
+}
+const special=[{name:"Part, one",aliases:["size|A","tool\\part"],tier:0}];
+assert.deepEqual(parseAnswerBoxes(formatAnswerBoxes(special)),special);
+assert.equal(parseAnswerBoxes(["Torx bit | star bit | star,STARBIT,torxbit\nimpact,impact","","","",""] ).length,2);
+assert.throws(()=>validateBank({...seed[0],answers:parseAnswerBoxes(["starbit","star bit","","",""])}),/rarity/);
+const typoBank=[{name:"Phillips bit",aliases:["crosshead driver"],tier:1},{name:"Torx bit",aliases:[],tier:3},{name:"PH2",aliases:[],tier:0}];
+for(const guess of ["phillps bit","phillpis bit","phllps bit","phxllyps bix","bit phillips","crosshed driver"])
+  assert.deepEqual(matchAnswer(typoBank,guess),{suggestions:["Phillips bit"]},guess);
+assert.equal(matchAnswer(typoBank,"PHILLIPSBIT").answer.name,"Phillips bit");
+assert.deepEqual(matchAnswer(typoBank,"PH1"),{});
+assert.deepEqual(matchAnswer(typoBank,"wrench"),{});
+assert.deepEqual(matchAnswer([{name:"gear",aliases:[]},{name:"rear",aliases:[]}],"bear").suggestions,["gear","rear"]);
+const lightBank=[{name:"Signal light",aliases:[],tier:2},{name:"Light",aliases:[],tier:0}];
+assert.deepEqual(matchAnswer(lightBank,"robot signal light"),{suggestions:["Signal light"]});
+assert.deepEqual(matchAnswer(lightBank,"the robot signal light"),{suggestions:["Signal light"]});
+assert.deepEqual(matchAnswer(lightBank,"robot signl light"),{suggestions:["Signal light"]});
+assert.deepEqual(matchAnswer(lightBank,"signal light robot"),{suggestions:["Signal light"]});
+assert.deepEqual(matchAnswer(lightBank,"robot warning light"),{});
+assert.deepEqual(matchAnswer(lightBank,"robot light"),{});
+assert.deepEqual(matchAnswer([{name:"Ball bearing",aliases:[],tier:1}],"robot ball bearing"),{suggestions:["Ball bearing"]});
+const sqlite=new DatabaseSync(":memory:");
+for(const f of fs.readdirSync("drizzle").filter(x=>x.endsWith(".sql")).sort())sqlite.exec(fs.readFileSync("drizzle/"+f,"utf8"));
+const DB={prepare(sql){const s=sqlite.prepare(sql);return {bind(...p){return {first:async()=>s.get(...p),all:async()=>({results:s.all(...p)}),run:async()=>({meta:{changes:s.run(...p).changes}})}}}},async batch(statements){return Promise.all(statements.map(s=>s.run()))}};
+const env={DB,PIT_DEVELOPER_PASSCODE:crypto.randomUUID()};
+const jar=new Map();
+async function call(p,body,other=jar){const headers={"content-type":"application/json",cookie:[...other].map(([k,v])=>k+"="+v).join("; ")};const r=await api(new Request("https://example.invalid/api/"+p,{method:body?"POST":"GET",headers,body:body?JSON.stringify(body):undefined}),env);const pair=r.headers.get("set-cookie")?.split(";")[0];if(pair){const split=pair.indexOf("=");other.set(pair.slice(0,split),pair.slice(split+1))}return [r.status,await r.json()]}
+const today=dayOf(),tomorrow=new Date(Date.parse(today)+86400000).toISOString().slice(0,10);
+const draft={prompt:"Name a test robot.",category:"Pit crew",answers:[{name:"Rover",aliases:["rover bot"],tier:2},{name:"Scout",aliases:[],tier:1}]};
+await call("today");assert.equal(sqlite.prepare("select count(*) n from runs").get().n,0);
+assert.equal((await call("editor?day="+today))[0],403);
+assert.equal((await call("editor/save",{day:today,slot:0,revision:0,publish:true,draft}))[0],403);
+assert.equal((await call("developer/login",{passcode:"wrong"}))[0],403);
+assert.equal((await call("developer/login",{passcode:env.PIT_DEVELOPER_PASSCODE}))[0],200);
+assert.equal((await call("editor?day="+tomorrow))[1].slots.length,5);
+const broadDay=Array.from({length:50},(_,n)=>new Date(Date.parse(today)+(n+1)*86400000).toISOString().slice(0,10)).find(day=>starter(day).some(q=>q.prompt===seed[5].prompt));
+const broadSlot=(await call("editor?day="+broadDay))[1].slots.find(s=>s.draft.prompt===seed[5].prompt);
+assert(broadSlot.draft.answers.reduce((n,a)=>n+1+a.aliases.length,0)>=100,"The desk should show effective answers on starter rounds.");
+const scheduled={day:tomorrow,slot:4,draft,revision:0,publish:false};
+assert.equal((await call("editor/save",scheduled))[0],200);
+assert.equal((await call("editor/save",{...scheduled,revision:1,publish:true}))[0],200);
+assert.equal((await call("editor/save",{...scheduled,revision:1}))[0],409);
+assert.equal((await call("start",{day:tomorrow}))[0],400);
+assert.equal((await call("editor/save",{day:today,slot:0,draft:seed[0],revision:0,publish:true}))[0],200);
+const [,start]=await call("start",{day:today});assert.equal(start.count,5);assert(!JSON.stringify(start).includes("Phillips"));
+assert.equal((await call("answer",{day:today,version:0,answer:"banana"}))[0],422);
+// A bank edit reaches a previously opened round, including attempts made before this deployment.
+const testingJar=new Map();
+const initial=(await call("start",{day:today},testingJar))[1];
+const live={...seed[0],answers:[...seed[0].answers,{name:"Impact bit",aliases:["impact"],tier:3}]};
+const bankSave={day:today,slot:0,revision:1,draft:live};
+assert.equal((await call("editor/save",{...bankSave,publish:false}))[0],200);
+assert.equal((await call("answer",{day:today,version:0,answer:"impact"},testingJar))[0],422);
+assert.equal((await call("editor/save",{...bankSave,revision:2,publish:true}))[0],200);
+const active={day:today,version:0,prompt:initial.current.prompt};
+const typo=(await call("answer",{...active,answer:"impcat bit"},testingJar))[1];
+assert.deepEqual(typo,{suggestions:["Impact bit"]});
+assert.equal((await call("start",{day:today},testingJar))[1].version,0);
+const confirmed=(await call("answer",{...active,answer:typo.suggestions[0]},testingJar))[1].state;
+assert.equal(confirmed.total,75);assert.equal(confirmed.version,1);
+assert.equal(confirmed.results[0].answers,undefined,"Do not reveal answer banks before the scorecard.");
+assert.deepEqual((await call("answer",{...active,answer:"Impact bit"},testingJar))[1].state,confirmed);
+const otherRound=starter(today)[1];
+assert.equal((await call("editor/save",{day:today,slot:1,revision:0,publish:true,draft}))[0],200);
+const refreshed=(await call("answer",{day:today,version:1,prompt:otherRound.prompt,answer:"scout"},testingJar))[1];
+assert.equal(refreshed.promptChanged,true);assert.equal(refreshed.state.version,1);
+assert.equal(refreshed.state.current.prompt,draft.prompt);assert.equal(refreshed.state.total,75);
+assert.equal((await call("answer",{day:today,version:1,prompt:draft.prompt,answer:"rover bot"},testingJar))[1].state.total,125);
+const result=(await call("answer",{day:today,version:0,answer:"phillips bit"}))[1].state;assert.equal(result.results[0].name,"Phillips bit");assert.equal(result.total,10);
+assert.equal((await call("answer",{day:today,version:0,answer:"Torx bit"}))[1].state.version,1);
+for(let version=1;version<5;version++)assert.equal((await call("answer",{day:today,version,pass:true}))[0],200);
+assert.equal((await call("start",{day:today}))[1].current,null);
+const official=(await call("start",{day:today}))[1];
+assert.equal(official.results.length,official.count);
+assert(official.results.every(r=>Array.isArray(r.answers)&&r.answers.length>0));
+assert(official.results[0].answers.some(a=>a.name==="Phillips bit"&&a.aliases.includes("phillips")));
+const replay={day:today,replayId:crypto.randomUUID()};
+if(REPLAY_ENABLED){
+  const otherPlayer=new Map();
+  await call("start",{day:today},otherPlayer);
+  assert.equal((await call("start",replay,otherPlayer))[0],409);
+  assert.equal((await call("start",{day:today,replayId:"bad"}))[0],400);
+  // A new replay uses published replacements and an active replay uses newly added answers.
+  assert.equal((await call("editor/save",{day:today,slot:0,draft,revision:3,publish:true}))[0],200);
+  const fresh=(await call("start",replay))[1];
+  assert.equal(fresh.current.prompt,draft.prompt);assert.equal(fresh.version,0);
+  const extra={...draft,answers:[...draft.answers,{name:"Mantis",aliases:["mantis bot"],tier:4}]};
+  await call("editor/save",{day:today,slot:0,draft:extra,revision:4,publish:true});
+  const replayed=(await call("answer",{...replay,answer:"MANTIS BOT",version:0}))[1].state;
+  assert.equal(replayed.results[0].name,"Mantis");assert.equal(replayed.total,100);
+  assert.deepEqual((await call("start",replay))[1],replayed);
+  assert.deepEqual((await call("answer",{...replay,version:0,pass:true}))[1].state,replayed);
+  assert.equal((await call("answer",{...replay,version:1,pass:true},otherPlayer))[0],409);
+  for(let version=1;version<5;version++){
+    const next=(await call("answer",{...replay,version,pass:true}))[1].state;
+    assert.equal(next.results[version].prompt,official.results[version].prompt);
+  }
+  assert.equal((await call("start",replay))[1].current,null);
+  assert.deepEqual((await call("start",{day:today,replayId:crypto.randomUUID()}))[1],fresh);
+  assert.deepEqual((await call("start",{day:today}))[1],official);
+}else{
+  assert.equal((await call("start",replay))[0],403);
+  assert.equal((await call("answer",{...replay,version:0,pass:true}))[0],403);
+}
+const old=crypto.randomUUID();const legacy=starter(today).slice(0,3);legacy[0]={...seed[0],prompt:"Name a type of drill bit.",answers:seed[0].answers.filter(a=>a.name!=="Phillips bit")};sqlite.prepare("INSERT INTO runs VALUES (?,?,?,'[]',0)").run(today+"|"+old,today,JSON.stringify(legacy));const oldJar=new Map([["pit_player",old]]);assert.equal((await call("start",{day:today},oldJar))[1].count,5);const legacyPrompt=(await call("start",{day:today},oldJar))[1].current.prompt;
+assert.equal((await call("answer",{day:today,version:0,prompt:legacyPrompt,answer:REPLAY_ENABLED?"mantis":"PHILLIPS HEAD BIT"},oldJar))[1].state.version,1);
+// A published edit to the displayed bank must be respected, including removals.
+const exact={...expandAnswers(seed[5]),answers:expandAnswers(seed[5]).answers.filter(a=>a.name!=="Hart inversor")};
+assert.equal((await call("editor/save",{day:today,slot:4,revision:0,publish:true,draft:exact}))[0],200);
+const visible=(await call("editor?day="+today))[1].slots[4].draft;
+assert.equal(visible.answersExplicit,true);
+assert(!visible.answers.some(a=>a.name==="Hart inversor"));
+const exactJar=new Map();
+await call("start",{day:today},exactJar);
+for(let version=0;version<4;version++)assert.equal((await call("answer",{day:today,version,pass:true},exactJar))[0],200);
+assert.equal((await call("answer",{day:today,version:4,answer:"Hart inversor"},exactJar))[0],422);
+assert.equal((await call("answer",{day:today,version:4,answer:"ball screw"},exactJar))[1].state.results[4].name,"Ball screw");
+assert.equal((await call("developer/logout",{}))[0],200);
+assert.equal((await call("editor"))[0],403);
+console.log("Passed five-round gameplay, Phillips aliases, legacy decks, duplicate submissions, isolated replays, bulk input, live bank updates, confirmed spelling suggestions, dated drafts and publication, access control and sign-out.");

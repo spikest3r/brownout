@@ -1,0 +1,150 @@
+/* Results panel sized to the reference, with the field dimmed behind it. */
+.playingVenue:has(.resultSheet) .scoreboard { display: none; }
+.playingVenue .resultSheet {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, calc(100% - 28px));
+  height: min(760px, calc(100svh - 48px));
+  min-height: 0;
+  max-height: calc(100svh - 48px);
+  margin: 24px auto;
+  padding: 22px 23px 26px;
+  overflow: auto;
+  color: #e8e2d2;
+  background: rgba(10, 14, 21, .91);
+  border: 3px solid #e9d991;
+  box-shadow: 0 0 0 3px #10151c, inset 0 0 0 2px #25303a;
+  line-height: 1.1;
+  scrollbar-color: #e9d991 #10151c;
+}
+.resultSheet .scorecardSummary {
+  position: relative;
+  isolation: isolate;
+  width: min(526px, 100%);
+  margin: 0 auto;
+  padding: 0 4px 5px;
+  text-align: center;
+  flex-shrink: 0;
+  background: #1a242d52;
+}
+.resultSheet .scorecardSummary::before {
+  content: attr(data-score);
+  position: absolute;
+  z-index: -1;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #050c13;
+  font: 400 clamp(72px, 12vw, 110px)/1 "Press Start 2P", monospace;
+  opacity: .48;
+  pointer-events: none;
+}
+.resultSheet .scoreIssue {
+  color: #f08ca9;
+  font: 400 10px/1.5 "Press Start 2P", monospace !important;
+  letter-spacing: .01em;
+  margin: 0 0 14px;
+}
+.resultSheet .finalScore {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 13px;
+  margin: 0;
+  color: #f2dc83;
+  line-height: 1;
+}
+.resultSheet .finalScore strong { font-size: clamp(46px, 6vw, 58px); line-height: 1; }
+.resultSheet .finalScore small { font-size: 14px; color: #bdb6a6; white-space: nowrap; }
+.resultSheet .scoreDestination { margin: 13px 0 15px; color: #eee7d7; font-size: 22px; line-height: 1.1; }
+.resultSheet .scoreMedals { display: flex; justify-content: center; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin: 0 0 19px; }
+ .resultSheet .scoreMedal { display: grid; justify-items: center; gap: 4px; min-width: 32px; color: var(--answer-tier, #edcf75); }
+ .resultSheet .scoreMedalLow { color: var(--answer-tier, #e7dfc8); }
+.resultSheet .scoreMedal .pxicon { color: var(--answer-tier, #edcf75); image-rendering: pixelated; }
+.resultSheet .scoreMedal > span:not(.pxicon) { color: var(--answer-tier, #edcf75); font: 400 8px/1 "Press Start 2P", monospace !important; }
+.resultSheet .scoreActions { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; margin: 0; }
+.resultSheet .scoreActions button {
+  min-height: 46px;
+  flex: none;
+  padding: 10px 14px;
+  border: 2px solid #e5d48d;
+  box-shadow: 3px 3px 0 #090c12;
+  font: 400 10px/1.25 "Press Start 2P", monospace !important;
+  text-align: center;
+}
+.resultSheet .scoreActions .primary { background: #f18ca7; border-color: #f18ca7; color: #17161c; }
+.resultSheet .scoreActions .primary:hover { background: #ffadc1; border-color: #ffadc1; }
+.resultSheet .scoreActions .secondary { background: #11141c; color: #f3efe5; }
+.resultSheet .scoreActions .secondary:hover { background: #292a30; }
+.resultSheet .nextGameClock { margin: 14px 0 17px; color: #7cd2ad; font: 400 9px/1.6 "Press Start 2P", monospace !important; }
+.resultSheet .nextGameClock time { font: inherit !important; }
+.resultSheet .answerReview { margin: 24px 0 0; flex-shrink: 0; }
+.resultSheet .nextGameClock + .answerReview { margin-top: 0; }
+.resultSheet .answerReviewHeading {
+  gap: 7px;
+  padding: 0 0 8px;
+  border-bottom: 1px dashed #79704f;
+  white-space: normal;
+}
+.resultSheet .answerReviewHeading b { color: #f2dc83; font: 400 9px/1.3 "Press Start 2P", monospace !important; }
+.resultSheet .answerReviewHeading span { color: #aaa69a; font: 400 8px/1.3 "Press Start 2P", monospace !important; }
+.resultSheet .scoreRound { border-bottom: 1px dashed #5d5643; }
+.resultSheet .roundToggle {
+  grid-template-columns: 17px 23px minmax(0, 1fr) 43px;
+  gap: 7px;
+  min-height: 65px;
+  padding: 9px 4px;
+  color: #f1ebdf;
+  border: 1px solid transparent;
+}
+.resultSheet .roundToggle:hover, .resultSheet .roundToggle:focus-visible, .resultSheet .scoreRound.open .roundToggle {
+  background: rgba(229, 209, 136, .04);
+  border-color: #e6d485;
+  outline: none;
+}
+.resultSheet .roundNumber { color: #9e9b8e; font-size: 8px; text-align: left; }
+.resultSheet .roundToggle > .pxicon { color: var(--answer-tier, #edcf75); }
+.resultSheet .roundSummary { gap: 1px; }
+.resultSheet .roundSummary small { color: #c1b9a6; font-size: 16px; line-height: 1; }
+.resultSheet .roundSummary b { color: var(--answer-tier, #f0eadc); font-size: 23px; line-height: 1; }
+.resultSheet .roundPoints { justify-content: flex-end; gap: 5px; color: var(--answer-tier, #edcf75); font-size: 8px; }
+.resultSheet .roundPoints span { color: var(--answer-tier, #edcf75); font: 400 12px/1 "VT323", monospace !important; }
+.resultSheet .answerExplorer { padding: 10px 4px 16px 47px; }
+.resultSheet .answerEntry b { font-size: 23px; }
+.resultSheet .answerEntry small { font-size: 18px; }
+.resultSheet .rarityFilters button:not(:first-child) { color: var(--filter-tier); border-color: var(--filter-tier); }
+.resultSheet .rarityFilters button:not(:first-child)[aria-pressed="true"] { background: var(--filter-tier); color: #111922; }
+.resultSheet .answerEntry > .pxicon,
+.resultSheet .answerEntry b,
+.resultSheet .answerEntry strong { color: var(--answer-tier); }
+.resultSheet .answerEntry.chosen { background: color-mix(in srgb, var(--answer-tier) 10%, #111922); box-shadow: inset 2px 0 var(--answer-tier); }
+.resultSheet .scoreHome {
+  display: block;
+  flex-shrink: 0;
+  margin: 20px auto 0;
+  padding: 7px 9px;
+  background: none;
+  border: 0;
+  color: #aaa99c;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font: 400 18px/1 "VT323", monospace !important;
+}
+.resultSheet .scoreHome:hover { color: #f2dc83; }
+.resultSheet > [role="status"] { text-align: center; margin: 5px 0 0; font-size: 18px; }
+
+@media (max-width: 570px) {
+  .playingVenue .resultSheet { width: calc(100% - 14px); height: calc(100svh - 28px); max-height: calc(100svh - 28px); margin: 14px auto; padding: 18px 13px 22px; }
+  .resultSheet .scorecardSummary::before { top: 54px; font-size: 68px; }
+  .resultSheet .scoreIssue { font-size: 7px; }
+  .resultSheet .finalScore strong { font-size: clamp(34px, 10vw, 48px); }
+  .resultSheet .finalScore small { font-size: 10px; }
+  .resultSheet .scoreDestination { font-size: 19px; }
+  .resultSheet .scoreActions button { flex: 1 1 170px; font-size: 8px; }
+  .resultSheet .answerReviewHeading span { font-size: 7px; }
+  .resultSheet .roundToggle { grid-template-columns: 12px 21px minmax(0,1fr) 35px; gap: 5px; min-height: 58px; }
+  .resultSheet .roundSummary small { font-size: 14px; }
+  .resultSheet .roundSummary b { font-size: 20px; }
+  .resultSheet .roundPoints { font-size: 7px; }
+  .resultSheet .answerExplorer { padding-left: 0; }
+}
