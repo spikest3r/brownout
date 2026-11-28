@@ -10,7 +10,7 @@ export function cookie(request: Request, name: string, value: string, maxAge: nu
  return name+"="+value+"; Max-Age="+maxAge+"; Path=/; HttpOnly; SameSite=Strict"+secure;
 }
 
-const hash = async (value: string): Promise<string> =>
+export const hash = async (value: string): Promise<string> =>
   Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",text.encode(value)))).map(n=>n.toString(16).padStart(2,"0")).join("");
 
 async function equal(a: string, b: string): Promise<boolean> {
@@ -34,7 +34,7 @@ export interface SignInResult {
 
 export async function signIn(req: Request, env: { DB?: D1Database; PIT_DEVELOPER_PASSCODE?: string }, passcode: unknown): Promise<SignInResult> {
  if(!env.PIT_DEVELOPER_PASSCODE)return {status:503,error:"Developer sign-in is temporarily unavailable."};
- const now=Date.now(),bucket=Math.floor(now/600000),addr=req.headers.get("cf-connecting-ip")||req.headers.get("oai-authenticated-user-id")||"local";
+ const now=Date.now(),bucket=Math.floor(now/600000),addr=req.headers.get("cf-connecting-ip")||"local";
  const id=await hash("attempt:"+bucket+":"+addr),db=env.DB!;
  const attempt=await db.prepare("INSERT INTO developer_attempts(id,count,expires) VALUES(?,1,?) ON CONFLICT(id) DO UPDATE SET count=count+1 RETURNING count").bind(id,(bucket+1)*600000).first<{count:number}>();
  if((attempt?.count??0)>10)return {status:429,error:"Too many attempts. Try again in ten minutes."};

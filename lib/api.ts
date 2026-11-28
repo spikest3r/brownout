@@ -3,6 +3,7 @@ import { matchAnswer } from "./match-answer.ts";
 import { starter, seed } from "./seed.ts";
 import { expandAnswers } from "./expanded-answers.ts";
 import { authorized, cookieValue, cookie, signIn, signOut } from "./developer.ts";
+import { PitError, boardFor, claimName, playerToken, profileOf } from "./leaderboard.ts";
 import type { PitEnv, Question, Result, RunRow } from "./types.ts";
 
 // Rows and request bodies come from D1 and the browser as untyped JSON; each handler checks the fields it uses.
@@ -75,6 +76,30 @@ async function liveRun(db: D1Database, row: RunRow | null): Promise<RunRow | nul
   return { ...row, deck: JSON.stringify(deck) };
 }
 
+// Leaderboard routes. The player is the device's pit_player cookie; scores are read from the server's own run records.
+async function leaderboardApi(req: Request, db: D1Database, endpoint: string, body: Json, url: URL, today: string): Promise<Response | null> {
+  const token = playerToken(cookieValue(req, "pit_player")), now = Date.now();
+  const addr = req.headers.get("cf-connecting-ip") || "local";
+  if (endpoint === "me" && req.method === "GET") return json(await profileOf(db, token, now));
+  if (endpoint === "leaderboard" && req.method === "GET") return json(await boardFor(db, token, url.searchParams.get("scope") === "all" ? "all" : "today", today));
+  if (endpoint === "name" && req.method === "POST") {
+    if (!token) return fail("Start a match first, then choose a name.", 409);
+    await claimName(db, token, body.name, addr, now);
+    return json(await profileOf(db, token, Date.now()));
+  }
+  if (endpoint === "score/submit" && req.method === "POST") {
+    if (!token) return fail("Start today’s match before posting a score.", 409);
+    if (body.day !== undefined && body.day !== today) return fail("Only today’s match can be posted to the leaderboard.", 400);
+    const run = await existingRun(db, today + "|" + token, today);
+    if (!run || state(run).current) return fail("Finish today’s match before posting your score.", 409);
+    if (!(await profileOf(db, token, now)).name) await claimName(db, token, body.name, addr, now);
+    // One official score per player per day. A second post is ignored, so the first score stands.
+    await db.prepare("INSERT OR IGNORE INTO scores(player_id,day,score,created_at) VALUES(?,?,?,?)").bind(token, today, state(run).total, now).run();
+    return json({ board: await boardFor(db, token, "today", today) });
+  }
+  return null;
+}
+
 async function bodyOf(req: Request): Promise<Json> {
   if (!req.headers.get("content-type")?.includes("application/json")) throw Error("Send JSON.");
   const raw = await req.text();
@@ -133,6 +158,13 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
       return json({ revision: revision + 1, published: publish });
     }
     return fail("Unknown form action.", 405);
+  }
+  try {
+    const leaderboard = await leaderboardApi(req, db, endpoint, body, url, today);
+    if (leaderboard) return leaderboard;
+  } catch (error) {
+    if (error instanceof PitError) return fail(error.message, error.status);
+    throw error;
   }
   if (req.method !== "POST" || !["start", "answer"].includes(endpoint)) return fail("Unknown game action.", 404);
   const day = body.day ?? today;

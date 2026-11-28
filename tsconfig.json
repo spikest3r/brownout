@@ -45,9 +45,6 @@
     "node_modules",
     "dist",
     ".vinext",
-    ".wrangler",
-    ".sites-runtime",
-    "outputs",
-    "work"
+    ".wrangler"
   ]
 }

@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, primaryKey, index } from "drizzle-orm/sqlite-core";
 export const questions = sqliteTable("questions", {
   key: text("key").primaryKey(), day: text("day").notNull(), slot: integer("slot").notNull(), draft: text("draft").notNull(), published: text("published"), revision: integer("revision").notNull()
 });
@@ -12,3 +12,22 @@ export const developerSessions = sqliteTable("developer_sessions", {
 export const developerAttempts = sqliteTable("developer_attempts", {
   id: text("id").primaryKey(), count: integer("count").notNull(), expires: integer("expires").notNull()
 });
+
+// Leaderboard. A player is the device's pit_player cookie; the name is unique ignoring case and spacing.
+export const players = sqliteTable("players", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  nameKey: text("name_key").notNull().unique(),
+  createdAt: integer("created_at").notNull(),
+  renamedAt: integer("renamed_at")
+});
+// One official score per player per match day.
+export const scores = sqliteTable("scores", {
+  playerId: text("player_id").notNull(),
+  day: text("day").notNull(),
+  score: integer("score").notNull(),
+  createdAt: integer("created_at").notNull()
+}, table => [
+  primaryKey({ columns: [table.playerId, table.day] }),
+  index("scores_day_score").on(table.day, table.score)
+]);

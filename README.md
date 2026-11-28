@@ -5,6 +5,7 @@ Pit Shift is an independent pixel-art naming game for FLL, FTC, FRC and makers. 
 ## Features
 
 - **Daily match:** five prompts per day, rotating automatically through a built-in bank of 213 starter questions.
+- **Leaderboard:** post your daily score under a name, then see the top 10 for **Today** or **All-time** on the title screen.
 - **Match archive:** replay any match from the last 30 days.
 - **Replays:** after a match, **Replay this match** starts the same questions with a fresh score. Set `REPLAY_ENABLED` to `false` in `lib/game.ts` to turn it off.
 - **Practice field:** a single-prompt sandbox.
@@ -12,92 +13,67 @@ Pit Shift is an independent pixel-art naming game for FLL, FTC, FRC and makers. 
 
 ## Requirements
 
-- Node.js 22.18 or newer
-- npm
-- For deployment: a Cloudflare account (the free plan includes D1)
+- Node.js 22.18 or newer, and npm
+- A Cloudflare account (the free plan includes Workers and D1)
 
-## Run locally
+## Quick start (run locally)
 
 ```sh
 npm ci
+cp .dev.vars.example .dev.vars      # then edit it and choose a developer passcode
+npm run db:migrate:local             # creates the local database tables
+npm run dev                          # hot reload, see the URL it prints
 ```
 
-Create `.dev.vars` in the project root (it is git-ignored) and set the developer passcode:
+To run the built app through Wrangler instead, use `npm start` (http://127.0.0.1:8787). Run `npm run db:migrate:local` first.
 
-```
-PIT_DEVELOPER_PASSCODE=choose-a-passcode
-```
+## Publish on Cloudflare
 
-Build the app, apply the database migrations to the local database, then start the server:
+**1. Set up the database (once)**
 
 ```sh
-npm run build
-for f in drizzle/*.sql; do
-  node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file "$f"
-done
-npm start
+npm ci
+npm run setup:cloudflare
 ```
 
-Open http://127.0.0.1:8787. The migrations only need to run once per local database.
+This signs you in to Cloudflare, creates the D1 database `pit-shift`, saves its ID to `wrangler.jsonc`, and applies the migrations in `drizzle/`. It is safe to run again. Commit the updated `wrangler.jsonc` so the deployed site uses this database. The ID is not a secret.
 
-## Deploy to Cloudflare Workers
+**2. Deploy**
 
-The app runs as a Cloudflare Worker with a D1 database. These steps deploy it to your own account. The deploy steps were not tested end to end, so check the output of each command.
-
-**1. Log in to Cloudflare**
+Either deploy from your terminal:
 
 ```sh
-npx wrangler login
+npm run deploy
 ```
 
-**2. Create the D1 database**
+…or connect the repository in the Cloudflare dashboard: **Workers & Pages → Create → Import a repository**, choose this repo and branch, then set:
+
+- **Build command:** `npm run build`
+- **Deploy command:** `npx wrangler deploy --config dist/server/wrangler.json`
+
+**3. Set the developer passcode (once, after the first deploy)**
 
 ```sh
-npx wrangler d1 create pit-shift
+npx wrangler secret put PIT_DEVELOPER_PASSCODE
 ```
 
-Wrangler prints a `database_id` (a UUID). Copy it.
+Or set it in the dashboard under your Worker's **Settings → Variables and Secrets**. Then open `/developer` on your site and sign in.
 
-**3. Put the database ID in the build config**
+**Updating later:** push your changes and deploy again (`npm run deploy`, or the dashboard build). If you add a migration in `drizzle/`, also run `npm run db:migrate:remote`.
 
-Open `vite.config.ts` and replace the placeholder value of `SITE_CREATOR_PLACEHOLDER_DATABASE_ID` with your UUID. The build writes this ID into `dist/server/wrangler.json`. Keep the change in `vite.config.ts`, because every build regenerates that file.
-
-**4. Apply the migrations to the remote database**
-
-Run the files in `drizzle/` in order:
-
-```sh
-for f in drizzle/*.sql; do
-  npx wrangler d1 execute pit-shift --remote --file "$f"
-done
-```
-
-**5. Build and set the passcode secret**
-
-```sh
-npm run build
-npx wrangler secret put PIT_DEVELOPER_PASSCODE --config dist/server/wrangler.json
-```
-
-**6. Deploy**
-
-```sh
-npx wrangler deploy --config dist/server/wrangler.json
-```
-
-The output shows the Worker URL. Open it, then go to `/developer` and sign in with the passcode you set.
-
-### Updating a deployed site
-
-After changing code, run `npm run build` and `npx wrangler deploy --config dist/server/wrangler.json` again. If you add a migration, apply it with the `--remote` command from step 4.
-
-### Backing up the database
-
-Questions you publish, player runs, and scorecards live in D1, not in the repository. Export them before moving or resetting the database:
+**Backing up the database:** questions, match runs, scores, and player names live in D1, not in the repository. Export before resetting:
 
 ```sh
 npx wrangler d1 export pit-shift --remote --output backup.sql
 ```
+
+## Leaderboard
+
+- After a daily match, the results screen lets the player post their score. The first post asks for a name: 3–16 letters, numbers, spaces, `-` or `_`. Names are unique, ignoring case and punctuation. A basic profanity and impersonation filter applies; its lists are in `lib/names.ts`.
+- A player is identified by a cookie on their device. No account or login is needed. Clearing cookies starts a new player.
+- A name can be changed once every 24 hours. Scores stay with the player.
+- The title screen shows the top 10 for **Today** and **All-time** (total points across posted matches).
+- Scores are computed on the server from the saved match. The browser never sends a score.
 
 ## Developer desk
 
@@ -121,26 +97,30 @@ Matching ignores case, spacing, punctuation, and accents. Close spellings, lette
 
 | Command | What it does |
 | --- | --- |
+| `npm run dev` | Run the app locally with hot reload |
 | `npm run build` | Build the app into `dist/` |
-| `npm start` | Run the built app locally with Wrangler |
+| `npm start` | Build, then run the built app locally with Wrangler |
+| `npm run deploy` | Build and deploy to Cloudflare |
+| `npm run setup:cloudflare` | One-time D1 setup and remote migrations |
+| `npm run db:migrate:local` | Apply migrations to the local database |
+| `npm run db:migrate:remote` | Apply migrations to the deployed database |
+| `npm run db:generate` | Generate a migration in `drizzle/` after changing `db/schema.ts` |
 | `npm test` | Run the smoke test (`scripts/check-game.ts`) |
 | `npm run typecheck` | Type-check the project |
 | `npm run lint` | Lint the project |
-| `npm run db:generate` | Generate a new migration in `drizzle/` after changing `db/schema.ts` |
 
 ## Project layout
 
 ```
 app/          Pages and UI (Next/vinext app router, TypeScript and React)
-lib/          Game rules, answer matching, schedule, API handlers, question bank
+lib/          Game rules, answer matching, schedule, leaderboard, name rules, API handlers
 worker/       Cloudflare Worker entry point
 db/           Drizzle schema
 drizzle/      SQL migrations, applied in order
 public/       Pixel art, fonts, and the venue paintings
-scripts/      Build helpers and the smoke test
+scripts/      Setup script, build helper, and the smoke test
+wrangler.jsonc  Worker and D1 configuration
 ```
-
-The `.openai/hosting.json` file comes from the ChatGPT Sites template. The only value the build reads from it is the D1 binding name (`DB`). You can leave it as is.
 
 ## Credits and trademarks
 

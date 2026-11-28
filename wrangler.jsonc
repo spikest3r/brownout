@@ -1,0 +1,18 @@
+{
+  // Cloudflare Worker configuration. Read by `npm run dev`, `npm start`, and
+  // `npm run deploy`. Run `npm run setup:cloudflare` to fill in d1_databases[0].database_id.
+  "name": "pit-shift",
+  "main": "./worker/index.ts",
+  "compatibility_date": "2026-05-15",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "pit-shift",
+      // Replaced with your real database ID by `npm run setup:cloudflare`. The ID is not a secret.
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+      // Migrations are the drizzle SQL files, applied in order by `wrangler d1 migrations apply`.
+      "migrations_dir": "drizzle"
+    }
+  ]
+}
