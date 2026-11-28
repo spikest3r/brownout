@@ -13,7 +13,7 @@
   width: clamp(53px, 6vw, 72px);
   height: auto;
   overflow: visible;
-  filter: drop-shadow(4px 5px 0 #07111b);
+  filter: drop-shadow(4px 5px 0 #14110e);
 }
 .titleMarkWords { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .titleMarkPit, .titleMarkShift {
@@ -26,31 +26,31 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  color: #f0bf79;
+  color: #fa6f38;
   font-size: clamp(15px, 1.65vw, 22px);
   line-height: 1.1;
 }
-.titleMarkPit i { display: block; width: clamp(36px, 6vw, 80px); height: 3px; background: #e7b76e; opacity: .8; }
+.titleMarkPit i { display: block; width: clamp(36px, 6vw, 80px); height: 3px; background: #fa6f38; opacity: .8; }
 .titleMarkShift {
   color: #f3ecdb;
   font-size: clamp(32px, 3.6vw, 51px);
   line-height: 1.12;
   letter-spacing: -.055em;
-  text-shadow: 3px 3px 0 #263f4c;
+  text-shadow: 3px 3px 0 #3f3933;
 }
 .titleMarkTrack { display: flex; align-items: center; gap: 4px; height: 4px; margin-top: 2px; }
-.titleMarkTrack i { display: block; height: 3px; background: #e7b76e; }
+.titleMarkTrack i { display: block; height: 3px; background: #fa6f38; }
 .titleMarkTrack i:first-child { width: 58%; }
 .titleMarkTrack i:nth-child(2) { width: 19%; background: #1d5ce0; }
-.titleMarkTrack i:last-child { width: 5%; background: #e7b76e; }
+.titleMarkTrack i:last-child { width: 5%; background: #fa6f38; }
 
 /* The title header keeps a quiet, narrow menu key. */
 .menuGlyph { display: flex; flex-direction: column; justify-content: space-between; width: 17px; height: 12px; }
 .menuGlyph i { display: block; width: 100%; height: 1px; background: currentColor; }
 .menuGlyph i:nth-child(2) { width: 13px; }
 .homeVenue .scoreboard { height: 54px; }
-.homeVenue .scoreboard .menuKey { width: 40px; padding: 0; border-right: 1px solid #35454f; color: #afc1c5; }
-.homeVenue .scoreboard .menuKey:hover, .homeVenue .scoreboard .menuKey[aria-expanded="true"] { background: #1c2d37; color: #f0bf79; }
+.homeVenue .scoreboard .menuKey { width: 40px; padding: 0; border-right: 1px solid #46423e; color: #bdbab7; }
+.homeVenue .scoreboard .menuKey:hover, .homeVenue .scoreboard .menuKey[aria-expanded="true"] { background: #2e2a25; color: #fa6f38; }
 .homeVenue .scoreBrand { padding-left: 12px; }
 .scoreBrand .titleMarkCompact {
   display: flex;
@@ -64,7 +64,7 @@
 .scoreBrand .titleMarkCompact .titleMarkWords { gap: 2px; }
 .scoreBrand .titleMarkCompact .titleMarkPit { gap: 5px; font-size: 6px; line-height: 1; }
 .scoreBrand .titleMarkCompact .titleMarkPit i { width: 17px; height: 1px; }
-.scoreBrand .titleMarkCompact .titleMarkShift { font-size: 11px; line-height: 1.2; text-shadow: 1px 1px 0 #263f4c; }
+.scoreBrand .titleMarkCompact .titleMarkShift { font-size: 11px; line-height: 1.2; text-shadow: 1px 1px 0 #3f3933; }
 .scoreBrand .titleMarkCompact .titleMarkTrack { height: 2px; margin-top: 0; gap: 2px; }
 .scoreBrand .titleMarkCompact .titleMarkTrack i { height: 1px; }
 

@@ -13,9 +13,9 @@
   color: #e8e2d2;
   background: rgba(10, 14, 21, .91);
   border: 3px solid #e9d991;
-  box-shadow: 0 0 0 3px #10151c, inset 0 0 0 2px #25303a;
+  box-shadow: 0 0 0 3px #181614, inset 0 0 0 2px #33302c;
   line-height: 1.1;
-  scrollbar-color: #e9d991 #10151c;
+  scrollbar-color: #e9d991 #181614;
 }
 .resultSheet .scorecardSummary {
   position: relative;
@@ -25,7 +25,7 @@
   padding: 0 4px 5px;
   text-align: center;
   flex-shrink: 0;
-  background: #1a242d52;
+  background: #26242152;
 }
 .resultSheet .scorecardSummary::before {
   content: attr(data-score);
@@ -34,7 +34,7 @@
   top: 62px;
   left: 50%;
   transform: translateX(-50%);
-  color: #050c13;
+  color: #0e0c0a;
   font: 400 clamp(72px, 12vw, 110px)/1 "Press Start 2P", monospace;
   opacity: .48;
   pointer-events: none;
@@ -58,24 +58,24 @@
 .resultSheet .finalScore small { font-size: 14px; color: #bdb6a6; white-space: nowrap; }
 .resultSheet .scoreDestination { margin: 13px 0 15px; color: #eee7d7; font-size: 22px; line-height: 1.1; }
 .resultSheet .scoreMedals { display: flex; justify-content: center; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin: 0 0 19px; }
- .resultSheet .scoreMedal { display: grid; justify-items: center; gap: 4px; min-width: 32px; color: var(--answer-tier, #edcf75); }
+ .resultSheet .scoreMedal { display: grid; justify-items: center; gap: 4px; min-width: 32px; color: var(--answer-tier, #fa6f38); }
  .resultSheet .scoreMedalLow { color: var(--answer-tier, #e7dfc8); }
-.resultSheet .scoreMedal .pxicon { color: var(--answer-tier, #edcf75); image-rendering: pixelated; }
-.resultSheet .scoreMedal > span:not(.pxicon) { color: var(--answer-tier, #edcf75); font: 400 8px/1 "Press Start 2P", monospace !important; }
+.resultSheet .scoreMedal .pxicon { color: var(--answer-tier, #fa6f38); image-rendering: pixelated; }
+.resultSheet .scoreMedal > span:not(.pxicon) { color: var(--answer-tier, #fa6f38); font: 400 8px/1 "Press Start 2P", monospace !important; }
 .resultSheet .scoreActions { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; margin: 0; }
 .resultSheet .scoreActions button {
   min-height: 46px;
   flex: none;
   padding: 10px 14px;
   border: 2px solid #e5d48d;
-  box-shadow: 3px 3px 0 #090c12;
+  box-shadow: 3px 3px 0 #0f0e0c;
   font: 400 10px/1.25 "Press Start 2P", monospace !important;
   text-align: center;
 }
 .resultSheet .scoreActions .primary { background: #f18ca7; border-color: #f18ca7; color: #17161c; }
 .resultSheet .scoreActions .primary:hover { background: #ffadc1; border-color: #ffadc1; }
-.resultSheet .scoreActions .secondary { background: #11141c; color: #f3efe5; }
-.resultSheet .scoreActions .secondary:hover { background: #292a30; }
+.resultSheet .scoreActions .secondary { background: #181615; color: #f3efe5; }
+.resultSheet .scoreActions .secondary:hover { background: #2e2c2b; }
 .resultSheet .nextGameClock { margin: 14px 0 17px; color: #7cd2ad; font: 400 9px/1.6 "Press Start 2P", monospace !important; }
 .resultSheet .nextGameClock time { font: inherit !important; }
 .resultSheet .answerReview { margin: 24px 0 0; flex-shrink: 0; }
@@ -103,21 +103,21 @@
   outline: none;
 }
 .resultSheet .roundNumber { color: #9e9b8e; font-size: 8px; text-align: left; }
-.resultSheet .roundToggle > .pxicon { color: var(--answer-tier, #edcf75); }
+.resultSheet .roundToggle > .pxicon { color: var(--answer-tier, #fa6f38); }
 .resultSheet .roundSummary { gap: 1px; }
 .resultSheet .roundSummary small { color: #c1b9a6; font-size: 16px; line-height: 1; }
 .resultSheet .roundSummary b { color: var(--answer-tier, #f0eadc); font-size: 23px; line-height: 1; }
-.resultSheet .roundPoints { justify-content: flex-end; gap: 5px; color: var(--answer-tier, #edcf75); font-size: 8px; }
-.resultSheet .roundPoints span { color: var(--answer-tier, #edcf75); font: 400 12px/1 "VT323", monospace !important; }
+.resultSheet .roundPoints { justify-content: flex-end; gap: 5px; color: var(--answer-tier, #fa6f38); font-size: 8px; }
+.resultSheet .roundPoints span { color: var(--answer-tier, #fa6f38); font: 400 12px/1 "VT323", monospace !important; }
 .resultSheet .answerExplorer { padding: 10px 4px 16px 47px; }
 .resultSheet .answerEntry b { font-size: 23px; }
 .resultSheet .answerEntry small { font-size: 18px; }
 .resultSheet .rarityFilters button:not(:first-child) { color: var(--filter-tier); border-color: var(--filter-tier); }
-.resultSheet .rarityFilters button:not(:first-child)[aria-pressed="true"] { background: var(--filter-tier); color: #111922; }
+.resultSheet .rarityFilters button:not(:first-child)[aria-pressed="true"] { background: var(--filter-tier); color: #1c1a17; }
 .resultSheet .answerEntry > .pxicon,
 .resultSheet .answerEntry b,
 .resultSheet .answerEntry strong { color: var(--answer-tier); }
-.resultSheet .answerEntry.chosen { background: color-mix(in srgb, var(--answer-tier) 10%, #111922); box-shadow: inset 2px 0 var(--answer-tier); }
+.resultSheet .answerEntry.chosen { background: color-mix(in srgb, var(--answer-tier) 10%, #1c1a17); box-shadow: inset 2px 0 var(--answer-tier); }
 .resultSheet .scoreHome {
   display: block;
   flex-shrink: 0;

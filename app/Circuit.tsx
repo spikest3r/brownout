@@ -49,8 +49,9 @@ export function CircuitTitle({busy, transitioning, transitionIndex, error, play,
         <div className="coverBot"><img src="/circuit/2976.webp" alt=""/></div>
       </div>
       <div className="coverCopy">
+        <p className="coverKicker">Daily · 5 rounds</p>
         <TitleMark/>
-        <p>Answer robotics questions. Help your team reach Einstein.</p>
+        <p>Five robotics questions a day. The rarer your answer, the more it scores.</p>
         <div className="coverButtons">
           <button className="circuitPlay" disabled={busy} aria-busy={busy} onClick={play}><Icon name="play"/>{busy ? "Opening match…" : "Play today’s game"}</button>
           <button className="circuitPractice" disabled={busy} onClick={practice}><Icon name="wrench"/>Practice field</button>
