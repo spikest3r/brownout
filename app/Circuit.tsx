@@ -52,7 +52,7 @@ export function CircuitTitle({busy, transitioning, transitionIndex, error, play,
         <TitleMark/>
         <p>Answer robotics questions. Help your team reach Einstein.</p>
         <div className="coverButtons">
-          <button className="circuitPlay" disabled={busy} onClick={play}><Icon name="play"/>{busy ? "Opening match…" : "Play today’s game"}</button>
+          <button className="circuitPlay" disabled={busy} aria-busy={busy} onClick={play}><Icon name="play"/>{busy ? "Opening match…" : "Play today’s game"}</button>
           <button className="circuitPractice" disabled={busy} onClick={practice}><Icon name="wrench"/>Practice field</button>
         </div>
         {error && <p className="error" role="alert">{error}</p>}

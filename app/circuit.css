@@ -6,8 +6,8 @@
   width: min(1192px, calc(100% - 64px));
   padding-top: clamp(20px, 4vh, 46px);
 }
-.cabinet {border: 1px solid #4c565f; border-radius: 5px; box-shadow: 0 18px 56px #060c1666; background: var(--ink);}
-.venue .scoreboard {height: 54px; align-items: center; border: 0; border-bottom: 1px solid var(--border); background: #18232e; border-radius: 5px 5px 0 0; z-index: 4;}
+.cabinet {border: 1px solid #4c565f; border-radius: var(--ps-radius); box-shadow: none; background: var(--ink);}
+.venue .scoreboard {height: 54px; align-items: center; border: 0; border-bottom: 1px solid var(--border); background: #18232e; border-radius: var(--ps-radius); z-index: 4;}
 .scoreboard .menuKey, .scoreboard .audioKey {align-self: stretch; width: 51px; background: transparent; border-color: var(--border); font-size: 17px;}
 .scoreboard button:hover {background-color: #2b3945;}
 .scoreBrand {display: flex; align-items: center; gap: 10px; padding: 0 18px; color: var(--gold);}
@@ -20,7 +20,7 @@
 .headerArchive {display: flex; gap: 8px; align-items: center; height: 100%; padding: 0 16px; border: 0; border-left: 1px solid var(--border); background: none; font: 600 13px var(--mono);}
 .cabMenu {top: 100%;}
 .fieldScreen.homeCircuit, .fieldScreen.activeCircuit {display: block; min-height: 0; background: var(--ink); padding: 0;}
-.homeCircuit {border-radius: 0 0 5px 5px;}
+.homeCircuit {border-radius: var(--ps-radius);}
 .circuitCover {position: relative; isolation: isolate; display: grid; align-items: end; min-height: clamp(390px, 38vw, 496px); background: #101822;}
 .coverPaintings {position: absolute; z-index: -2; inset: 0 0 0 14%; overflow: hidden;}
 .coverPaintings > img {position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 54% 55%; image-rendering:pixelated; transition: opacity .38s; opacity: 0;}
@@ -36,7 +36,7 @@
 .coverCopy p {max-width: 338px; color: #e5e7e7; font-size: clamp(16px,1.45vw,19px); line-height: 1.55; margin: 0 0 27px; text-wrap: pretty;}
 .coverCopy p.error {color: #ffbbaa; margin-top: 12px; font-size: 14px;}
 .coverButtons {display: flex; flex-wrap: wrap; align-items: center; gap: 10px;}
-.circuitPlay, .circuitPractice {display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 11px 15px; border-radius: 2px; font: 700 14px/1.2 var(--mono);}
+.circuitPlay, .circuitPractice {display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 11px 15px; border-radius: var(--ps-radius); font: 700 14px/1.2 var(--mono);}
 .circuitPlay {background: var(--gold); border: 1px solid #ffe1a3; box-shadow: 0 3px 0 #98703b; color: #1e2327;}
 .circuitPlay:hover {background: #ffda92;}
 .circuitPractice {border: 1px solid #6f797e; background: #172331df; color: #f4eedd;}
@@ -50,7 +50,7 @@
 .previewStops button:hover {color:#f5ede0;}
 .previewStops button[aria-pressed="true"] {border-color:#7d95a8;color:#ffcc78;background:#233447;}
 .venue .innerScreen {background: linear-gradient(#101927a3,#101927c9),url('/circuit/regional.webp') center / cover;}
-.activeCircuit {border-radius: 0 0 5px 5px;}
+.activeCircuit {border-radius: var(--ps-radius);}
 .circuitRun {width: 100%; background: #18232c;}
 .driveView {position: relative; isolation: isolate; overflow: hidden; height: clamp(270px,41vw,510px); background: #1c2836;}
 .movingWorld {position: absolute; inset: 0 auto 0 0; width: var(--panel,100%); will-change: transform;}
@@ -70,7 +70,7 @@
 .botAssembly img {position: relative;}
 .driveShadow {position: absolute; width: 88%; height: 18%; bottom: 0; left: 5%; background: #071322aa; border-radius: 50%; filter: blur(2px);}
 .raceHud {position: absolute; top: 16px; left: 18px; right: 18px; display: flex; justify-content: space-between; align-items: start; pointer-events: none; gap: 12px;}
-.cameraStation,.odometer {background: #101a26ed; border: 1px solid #a2a6a378; box-shadow: 2px 3px #11182355; padding: 9px 12px; display: grid; gap: 3px; color: #f8f1df; font: 700 16px/1.2 var(--mono);}
+.cameraStation,.odometer {background: #101a26ed; border: 1px solid #a2a6a378; box-shadow: none; padding: 9px 12px; display: grid; gap: 3px; color: #f8f1df; font: 700 16px/1.2 var(--mono);}
 .cameraStation {border-left: 3px solid var(--gold);}
 .raceHud small {color: #ffca77; font: 700 10px/1.2 var(--mono); letter-spacing: 1.5px;}
 .odometer {text-align: right; min-width: 94px; font-size: 22px; font-variant-numeric: tabular-nums;}
@@ -142,7 +142,7 @@ body:has(.playingVenue) {background:#07111d;}
 .playingVenue .matchDate b {font-size:13px;}
 .playingVenue .dashLights {position:absolute;left:50%;top:21px;transform:translateX(-50%);margin:0;gap:5px;}
 .playingVenue .dashLights i {height:14px;width:14px;background:#182e48;border:1px solid #385674;}
-.playingVenue .dashLights i.lit {background:#f6909e;border-color:#ffa7b5;box-shadow:0 0 9px #ed697c;}
+.playingVenue .dashLights i.lit {background:#f6909e;border-color:#ffa7b5;box-shadow:none;}
 .playingVenue .dashLights::after {content:'ROUND PROGRESS';white-space:nowrap;position:absolute;top:21px;left:50%;transform:translateX(-50%);font:700 10px var(--mono);letter-spacing:2px;color:#adbfcb;}
 .playingVenue .matchScore {position:absolute;right:clamp(100px,12vw,180px);top:11px;min-width:90px;text-align:center;padding:5px 12px;background:#0b1725eb;display:grid;gap:2px;}
 .playingVenue .matchScore small {color:#acbed0;font:700 10px var(--mono);letter-spacing:2px;}
@@ -166,14 +166,14 @@ body:has(.playingVenue) {background:#07111d;}
 .playingVenue .cameraStation,.playingVenue .odometer {background:#0c1927d9;border-color:#6b82936e;}
 .playingVenue .runStrip {position:absolute;left:0;right:0;bottom:0;background:#07111da6;border:0;z-index:2;padding:7px clamp(16px,5vw,90px);}
 .playingVenue .answerDock {position:absolute;inset:0;z-index:4;display:contents;}
-.playingVenue .questionCard {position:absolute;z-index:5;top:clamp(108px,16vh,175px);left:50%;transform:translateX(-50%);width:min(540px,calc(100% - 32px));padding:22px 28px 26px;color:#fff5e4;background:linear-gradient(#151710f2,#0b1118f3);border:1px solid #68583e;clip-path:polygon(3% 0,97% 0,100% 9%,100% 91%,97% 100%,3% 100%,0 91%,0 9%);box-shadow:0 12px 35px #07111d99;}
+.playingVenue .questionCard {position:absolute;z-index:5;top:clamp(108px,16vh,175px);left:50%;transform:translateX(-50%);width:min(540px,calc(100% - 32px));padding:22px 28px 26px;color:#fff5e4;background:linear-gradient(#151710f2,#0b1118f3);border:1px solid #68583e;clip-path:polygon(3% 0,97% 0,100% 9%,100% 91%,97% 100%,3% 100%,0 91%,0 9%);box-shadow:none;}
 .playingVenue .questionCard .promptTop {color:#ff916e;font:700 12px var(--mono);letter-spacing:2px;}
 .playingVenue .questionCard .promptTop span:nth-child(2) {color:#c5d0ce;letter-spacing:0;text-transform:none;}
 .playingVenue .questionCard h2 {font:700 clamp(22px,2.1vw,30px)/1.35 var(--mono);margin:19px 0 15px;color:#fff9e9;letter-spacing:-.5px;text-shadow:2px 2px #000;}
 .playingVenue .questionCard .answerHint {font:500 13px/1.6 var(--mono);margin:0;color:#a9bdcc;}
 .playingVenue .answerDock form {position:absolute;z-index:6;bottom:clamp(47px,6vh,80px);left:50%;transform:translateX(-50%);width:min(750px,calc(100% - 32px));display:flex;align-items:flex-start;gap:10px;flex-wrap:wrap;}
 .playingVenue .answerDock form .inputLabel {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
-.playingVenue .answerDock form .guessBox {flex:1;min-width:250px;min-height:58px;padding:0 16px;background:#080e16e8;border:2px solid #f7a66b;border-bottom:4px solid #ef8c5f;box-shadow:0 0 18px #0008;}
+.playingVenue .answerDock form .guessBox {flex:1;min-width:250px;min-height:58px;padding:0 16px;background:#080e16e8;border:2px solid #f7a66b;border-bottom:4px solid #ef8c5f;box-shadow:none;}
 .playingVenue .answerDock form input {font:600 17px var(--mono);}
 .playingVenue .answerDock form .actions {margin:0;display:flex;align-items:center;gap:9px;min-height:58px;}
 .playingVenue .answerDock form .primary,.playingVenue .bottomAction .primary {min-height:54px;padding:10px 18px;background:#ed986c;border-color:#ffc39a;color:#10131b;font:700 15px var(--mono);box-shadow:0 4px #864a37;}
@@ -184,7 +184,7 @@ body:has(.playingVenue) {background:#07111d;}
 .playingVenue .answerDock .bottomAction {position:absolute;bottom:clamp(55px,9vh,95px);left:50%;transform:translateX(-50%);z-index:6;}
 .playingVenue .questionCard .answerReward {gap:15px;flex-wrap:wrap;}
 .playingVenue .questionCard .revealPrompt {color:#b5c5c8;}
-.playingVenue .resultSheet {position:relative;z-index:4;margin:0 auto;padding-top:clamp(110px,16vh,175px);max-height:100svh;overflow:auto;background:#0b1723e8;box-shadow:0 0 60px #05101a;}
+.playingVenue .resultSheet {position:relative;z-index:4;margin:0 auto;padding-top:clamp(110px,16vh,175px);max-height:100svh;overflow:auto;background:#0b1723e8;box-shadow:none;}
 .playingVenue .venueFoot {display:none;}
 @media(max-width:850px) {
  .playingVenue .matchDate {display:none;}
