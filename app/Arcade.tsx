@@ -162,5 +162,5 @@ export default function Arcade(){
  <div className="actions">{suggestions.map((name,i)=><button type="button" className={"primary"+(i===selectedSuggestion?" suggestionSelected":"")} aria-current={i===selectedSuggestion?"true":undefined} disabled={busy} key={name} onClick={()=>submit(false,name)}>Use {name}</button>)}<button type="button" className="textBtn" disabled={busy} onClick={()=>{setSuggestions([]);focusAnswer()}}>Edit my answer</button></div>
  </div>}</form>{pass&&<div className="confirm">Pass for 0 points? <button onClick={()=>submit(true)}>Confirm pass</button><button onClick={()=>setPass(false)}>Cancel</button></div>}</>}</section>}</>:null}
  </div></section>
- <footer className="venueFoot"><span>Independent fan game · FLL / FTC / FRC</span><a href="/developer">Developer desk</a></footer></main></>
+ <footer className="venueFoot"><span>Independent fan game · FLL / FTC / FRC</span></footer></main></>
 }
