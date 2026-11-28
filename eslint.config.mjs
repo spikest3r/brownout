@@ -5,6 +5,15 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
+  {
+    // Pixel art and sprites are static files in /public; next/image optimization does not apply.
+    rules: { "@next/next/no-img-element": "off" },
+  },
+  {
+    // The smoke test drives the API with untyped JSON fixtures; it is a test harness, not game code.
+    files: ["scripts/check-game.ts"],
+    rules: { "@typescript-eslint/no-explicit-any": "off" },
+  },
   globalIgnores([
     "dist/**",
     ".vinext/**",
@@ -13,16 +22,6 @@ const eslintConfig = defineConfig([
     "outputs/**",
     "work/**",
   ]),
-  {
-    files: ["components/ui/**/*.{ts,tsx}", "hooks/use-mobile.ts"],
-    rules: {
-      // These files are vendored verbatim from shadcn@4.17.0. Keep the
-      // registry source intact while applying the stricter rules to Site code.
-      "@typescript-eslint/no-unused-vars": "off",
-      "react-hooks/purity": "off",
-      "react-hooks/set-state-in-effect": "off",
-    },
-  },
 ]);
 
 export default eslintConfig;
