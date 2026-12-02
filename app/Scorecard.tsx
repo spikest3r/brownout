@@ -34,7 +34,7 @@ function RoundAnswers({row,index}: {row: ScoreRow; index: number}){
       <span className="roundNumber">{index+1}</span>
       <Icon name={row.points<=10?"book":"trophy"} size={21}/>
       <span className="roundSummary"><small>{row.prompt}</small><b>{row.name}</b></span>
-      <span className="roundPoints">{row.points}<span aria-hidden="true">{open?"⌄":"›"}</span></span>
+      <span className="roundPoints">{row.points}<span className="chevron" aria-hidden="true"/></span>
     </button>
     {open&&<div className="answerExplorer" id={panelId}>
       <div className="rarityFilters" aria-label={"Filter answers for round "+(index+1)}>
@@ -47,7 +47,7 @@ function RoundAnswers({row,index}: {row: ScoreRow; index: number}){
           <Icon name={TIERS[answer.tier]?.icon||"terminal"} size={18}/>
           <span><b>{answer.name}</b>{answer.aliases.length>0&&<small>{answer.aliases.join(" · ")}</small>}</span>
           {answer.name===row.name&&<em>Your answer</em>}
-          <strong>+{TIERS[answer.tier]?.points||0}</strong>
+          <strong className="tierChip">+{TIERS[answer.tier]?.points||0}</strong>
         </div>)}
         {!filtered.length&&<p className="noAnswers">No answers match. Try another search or rarity.</p>}
       </div>
