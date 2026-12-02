@@ -1,6 +1,6 @@
-# Pit Shift
+# Brownout
 
-Pit Shift is an independent pixel-art naming game for FLL, FTC, FRC and makers. Players start at a competition field title screen and pick today's match, a match from the last 30 days, or a practice round. Each match has five prompts. Answers score from 10 points (Kit Part) to 100 points (Blue Banner), and every point drives the team 10 meters toward Einstein. The daily schedule follows Pacific time.
+Brownout is an independent pixel-art naming game for FLL, FTC, FRC and makers. Players start at a competition field title screen and pick today's match, a match from the last 30 days, or a practice round. Each match has five prompts. Answers score from 10 points (Kit Part) to 100 points (Blue Banner), and every point drives the team 10 meters toward Einstein. The daily schedule follows Pacific time.
 
 ## Features
 
@@ -124,4 +124,4 @@ wrangler.jsonc  Worker and D1 configuration
 
 ## Credits and trademarks
 
-Pit Shift is an independent fan game. FIRST, FLL, FTC, FRC, and related names are trademarks of their owners, and this project is not affiliated with or endorsed by them.
+Brownout is an independent fan game. FIRST, FLL, FTC, FRC, and related names are trademarks of their owners, and this project is not affiliated with or endorsed by them.

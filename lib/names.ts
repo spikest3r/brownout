@@ -9,7 +9,7 @@ const BLOCKED_INSIDE = ["fuck", "shit", "bitch", "cunt", "pussy", "asshole", "ba
 const BLOCKED_WORDS = ["ass", "sex", "tit", "tits", "cum", "cock", "dick", "rape", "rapist", "nazi"];
 // Names players should not claim, since they look like staff or the game itself.
 const RESERVED_WORDS = ["admin", "administrator", "moderator", "mod", "official", "support", "developer", "staff", "einstein"];
-const RESERVED_INSIDE = ["pitshift"];
+const RESERVED_INSIDE = ["pitshift","brownout"];
 
 // Common leetspeak substitutions, applied before filtering: "@ss" -> "ass", "sh1t" -> "shit".
 const LEET: Record<string, string> = { "0": "o", "1": "i", "3": "e", "4": "a", "5": "s", "7": "t", "8": "b", "@": "a", "$": "s", "!": "i", "+": "t" };

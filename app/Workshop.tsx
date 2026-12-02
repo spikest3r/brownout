@@ -73,7 +73,7 @@ export default function Workshop(){
    }catch(e){setError((e as Error).message)}finally{setBusy(false)}
  }
  return <main className="devPage">
-   <div className="devTop"><Link href="/" className="devBrand"><Icon name="bolt"/>Pit Shift</Link>{access?.editor&&<button className="textBtn" onClick={logout} disabled={busy}>Lock desk</button>}</div>
+   <div className="devTop"><Link href="/" className="devBrand"><Icon name="bolt"/>Brownout</Link>{access?.editor&&<button className="textBtn" onClick={logout} disabled={busy}>Lock desk</button>}</div>
    {!access?.editor?<section className="lockCard panel"><Icon name="toolbox" size={36}/><h1>Developer desk</h1><p>Enter the team passcode to edit the daily matches.</p><form onSubmit={login}><label htmlFor="passcode">Developer passcode</label><input id="passcode" autoComplete="current-password" type="password" required maxLength={160} value={pass} onChange={e=>setPass(e.target.value)}/><button className="primary" disabled={busy||!access}>{busy?"Checking…":"Unlock desk"}</button></form>{error&&<p role="alert" className="error">{error}</p>}</section>:
    <><section className="deskTitle"><h1>Developer desk</h1><p>Today shows five scheduled rounds. Browse all {seed.length} starter questions in the library below.</p></section>
    {!form?<p role="status">{error||"Loading the match schedule…"}</p>:<div className="deskGrid">
