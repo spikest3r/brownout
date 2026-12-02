@@ -13,7 +13,7 @@
 			"binding": "DB",
 			"database_name": "pit-shift",
 			// Replaced with your real database ID by `npm run setup:cloudflare`. The ID is not a secret.
-			"database_id": "7b6f1124-b204-44ec-a102-46545edc5234",
+			"database_id": "8d4856bd-960b-481a-8b88-b52755fb4efc",
 			// Migrations are the drizzle SQL files, applied in order by `wrangler d1 migrations apply`.
 			"migrations_dir": "drizzle"
 		}
