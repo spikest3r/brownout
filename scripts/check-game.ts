@@ -9,6 +9,26 @@ import { parseAnswerBoxes,formatAnswerBoxes } from "../lib/bulk-answers.ts";
 import { seed,starter } from "../lib/seed.ts";
 import { expandAnswers } from "../lib/expanded-answers.ts";
 import type { Question } from "../lib/types.ts";
+import { FINISH, locateRobot, venues } from "../lib/circuit.ts";
+
+// Removing intermediate fields must preserve a continuous, forward-only journey.
+assert.deepEqual(venues.map(venue => venue.id), ["fll", "ftc", "einstein"]);
+for (const venue of venues) assert(fs.existsSync(`public/circuit/${venue.id}.webp`));
+assert.deepEqual(locateRobot(-100), locateRobot(0));
+assert.deepEqual(locateRobot(FINISH + 100), locateRobot(FINISH));
+for (const [index, venue] of venues.entries()) {
+  assert.equal(locateRobot(venue.start).index, index);
+  if (index) {
+    const before = locateRobot(venue.start - 0.001);
+    const after = locateRobot(venue.start);
+    assert.equal(before.index, index - 1);
+    assert(Math.abs(after.x - before.x) < 0.001, "The camera must not jump between fields.");
+  }
+}
+for (let meters = 1; meters <= FINISH; meters++) {
+  assert(locateRobot(meters).x > locateRobot(meters - 1).x);
+}
+
 assert.equal(nextPacificMidnight(new Date("2026-03-08T08:00:00Z")),Date.parse("2026-03-09T07:00:00Z"));
 assert.equal(nextPacificMidnight(new Date("2026-11-01T07:00:00Z")),Date.parse("2026-11-02T08:00:00Z"));
 assert.equal(formatCountdown(3661000),"01:01:01");

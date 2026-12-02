@@ -143,7 +143,7 @@ export function CircuitRun({meters, points, onMovementChange}: {meters: number; 
         <div className="tireMarks" ref={tireMarks}/>
       </div>
       <div className="driveRobot" ref={robot} aria-hidden="true"><div className="botAssembly"><i className="driveShadow"/><img src="/circuit/2976.webp" alt=""/></div></div>
-      <div className="raceHud"><div className="cameraStation"><small>Field {String(venueIndex+1).padStart(2,"0")} / 05</small><b>{venue.name}</b></div>
+      <div className="raceHud"><div className="cameraStation"><small>Field {String(venueIndex+1).padStart(2,"0")} / {String(venues.length).padStart(2,"0")}</small><b>{venue.name}</b></div>
         <div className="odometer"><small>Distance</small><b><span ref={distanceText}>{format(initialMeters)}</span> <em>m</em></b></div>
       </div>
     </div>
