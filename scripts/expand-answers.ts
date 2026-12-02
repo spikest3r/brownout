@@ -8,11 +8,11 @@ import { normalize, validateBank, TIERS } from "../lib/game.ts";
 import { expandAnswers, hasHandAdditions } from "../lib/expanded-answers.ts";
 import { generated } from "../lib/generated-answers.ts";
 import type { Question } from "../lib/types.ts";
+import { DEFAULT_MODEL, HttpError, generateText, getKey, parseJson, preflight, sleep } from "./gemini-client.ts";
 
 type Entry = [string, number, ...string[]];
 
 const OUT = fileURLToPath(new URL("../lib/generated-answers.ts", import.meta.url));
-const BASE = "https://generativelanguage.googleapis.com/v1beta";
 const PACE_MS = 6000;
 const MAX_ANSWERS = 250;
 const MAX_ALIASES = 30;
@@ -27,73 +27,7 @@ const dryRun = flag("--dry-run");
 const limit = Number(value("--limit") ?? Infinity);
 const only = value("--only")?.toLowerCase();
 const per = Number(value("--per") ?? 40);
-const model = value("--model") ?? "gemini-2.5-flash";
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-// Reads a line without echoing it. Ctrl+C cancels.
-function readHidden(prompt: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const stdin = process.stdin;
-    let buf = "";
-    process.stdout.write(prompt);
-    const done = (fn: () => void) => {
-      stdin.removeListener("data", onData);
-      stdin.setRawMode(false);
-      stdin.pause();
-      process.stdout.write("\n");
-      fn();
-    };
-    const onData = (chunk: string) => {
-      for (const ch of chunk) {
-        if (ch === "\r" || ch === "\n") return done(() => resolve(buf.trim()));
-        if (ch === "\u0003") return done(() => reject(Error("Cancelled.")));
-        if (ch === "\u007f" || ch === "\b") buf = buf.slice(0, -1);
-        else buf += ch;
-      }
-    };
-    stdin.setRawMode(true);
-    stdin.setEncoding("utf8");
-    stdin.resume();
-    stdin.on("data", onData);
-  });
-}
-
-async function getKey(): Promise<string> {
-  const fromEnv = process.env.GEMINI_API_KEY?.trim();
-  if (fromEnv) return fromEnv;
-  if (!process.stdin.isTTY) throw Error("No terminal to type the key in. Set GEMINI_API_KEY and try again.");
-  const key = await readHidden("Gemini API key (hidden): ");
-  if (!key) throw Error("No key entered.");
-  return key;
-}
-
-class HttpError extends Error {
-  status: number;
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-  }
-}
-
-// Retries rate limits and server errors with backoff; other errors are thrown at once.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- external JSON, read defensively by callers
-async function call(url: string, key: string, init?: { body: unknown }): Promise<any> {
-  for (let attempt = 1; ; attempt++) {
-    const res = await fetch(url, {
-      method: init ? "POST" : "GET",
-      headers: { "content-type": "application/json", "x-goog-api-key": key },
-      body: init ? JSON.stringify(init.body) : undefined,
-    });
-    if (res.ok) return res.json();
-    const text = (await res.text()).slice(0, 300);
-    if ((res.status === 429 || res.status >= 500) && attempt < 4) {
-      await sleep(5000 * 2 ** attempt);
-      continue;
-    }
-    throw new HttpError(res.status, `Gemini returned ${res.status}: ${text}`);
-  }
-}
+const model = value("--model") ?? DEFAULT_MODEL;
 
 const RESPONSE_SCHEMA = {
   type: "object",
@@ -130,21 +64,11 @@ function buildPrompt(q: Question, count: number): string {
   ].join("\n");
 }
 
-function parseEntries(raw: string): unknown[] {
-  const cleaned = raw.replace(/```json|```/g, "").trim();
-  try {
-    const parsed = JSON.parse(cleaned);
-    return Array.isArray(parsed?.answers) ? parsed.answers : [];
-  } catch {
-    return [];
-  }
-}
-
 // Keeps only answers that are valid and do not reuse a spelling already in use.
-function sanitize(q: Question, items: unknown[], seen: Set<string>): Entry[] {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- external JSON, narrowed field by field below
+function sanitize(q: Question, items: any[], seen: Set<string>): Entry[] {
   const out: Entry[] = [];
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- external JSON, narrowed field by field below
-  for (const item of items as any[]) {
+  for (const item of items) {
     const name = typeof item?.name === "string" ? item.name.trim() : "";
     const tier = item?.tier;
     if (!normalize(name) || name.length > 100 || !Number.isInteger(tier) || tier < 0 || tier > 4) continue;
@@ -212,9 +136,7 @@ async function main() {
   }
 
   const key = await getKey();
-  await call(`${BASE}/models/${model}`, key).catch((e) => {
-    throw Error(`Key or model check failed (${model}). ${(e as Error).message}`);
-  });
+  await preflight(key, model);
   console.log(`Key and model OK. ${targets.length} question(s) to expand with ${model}.`);
 
   if (dryRun) {
@@ -229,19 +151,10 @@ async function main() {
     if (i > 0) await sleep(PACE_MS);
     const label = `[${i + 1}/${targets.length}] ${q.prompt}`;
     try {
-      const data = await call(`${BASE}/models/${model}:generateContent`, key, {
-        body: {
-          contents: [{ role: "user", parts: [{ text: buildPrompt(q, per) }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            responseSchema: RESPONSE_SCHEMA,
-            temperature: 0.7,
-          },
-        },
-      });
-      const raw = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text ?? "").join("") ?? "";
+      const raw = await generateText(model, key, buildPrompt(q, per), RESPONSE_SCHEMA);
+      const items = parseJson(raw)?.answers;
       const seen = new Set(expandAnswers(q).answers.flatMap((a) => [a.name, ...a.aliases]).map(normalize));
-      const entries = sanitize(q, parseEntries(raw), seen);
+      const entries = sanitize(q, Array.isArray(items) ? items : [], seen);
       if (entries.length === 0 || !passesValidator(q, entries)) {
         console.log(`${label}\n  skipped: no valid answers`);
         continue;
