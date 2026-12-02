@@ -35,6 +35,9 @@ yarn-error.log*
 /.wrangler/
 /.sites-runtime/
 
+# Local rehaul plan
+/plan.md
+
 # Workspace scaffolding and publication archives
 /.agents/
 /.codex/

@@ -15,26 +15,19 @@ export function TitleMark({compact = false}: {compact?: boolean}) {
   const Tag = compact ? "span" : "h1";
   return <Tag className={"titleMark" + (compact ? " titleMarkCompact" : "")} aria-label="Pit Shift">
     <svg className="titleMarkBot" viewBox="0 0 64 64" role="img" aria-hidden="true" shapeRendering="crispEdges">
-      <path fill="#d9e2df" d="M17 5h29v5h6v33h-6v5H17v-5h-6V10h6z"/>
-      <path fill="#253744" d="M18 12h27v5h5v23h-5v5H18v-5h-5V17h5z"/>
-      <path fill="#f0c77c" d="M21 17h7v9h-7zm16 0h7v9h-7z"/>
-      <path fill="#9bb4b9" d="M23 32h18v5H23z"/>
-      <path fill="#153fc0" d="M7 44h49v5h4v10h-4v3H7v-3H3V49h4z"/>
-      <path fill="#3872e4" d="M8 47h46v5H8z"/>
-      <path fill="#e3d9bc" d="M25 54h4v3h-4zm7 0h4v3h-4z"/>
+      <path fill="currentColor" d="M17 5h29v5h6v33h-6v5H17v-5h-6V10h6z"/>
+      <path className="botFace" d="M18 12h27v5h5v23h-5v5H18v-5h-5V17h5z"/>
+      <path fill="currentColor" d="M21 17h7v9h-7zm16 0h7v9h-7z"/>
+      <path fill="currentColor" d="M7 44h49v5h4v10h-4v3H7v-3H3V49h4z"/>
+      <path className="botFace" d="M8 47h46v5H8z"/>
+      <path fill="currentColor" d="M25 54h4v3h-4zm7 0h4v3h-4z"/>
     </svg>
-    <span className="titleMarkWords" aria-hidden="true">
-      <span className="titleMarkPit">PIT <i/></span>
-      <span className="titleMarkShift">SHIFT</span>
-      <span className="titleMarkTrack"><i/><i/><i/></span>
-    </span>
+    <span className="titleMarkName" aria-hidden="true">Pit Shift</span>
   </Tag>;
 }
 
-export function CircuitTitle({busy, transitioning, transitionIndex, error, play, practice, guide}: {
+export function CircuitTitle({busy, error, play, practice, guide}: {
   busy: boolean;
-  transitioning: boolean;
-  transitionIndex: number;
   error: string;
   play: () => void;
   practice: () => void;
@@ -42,10 +35,9 @@ export function CircuitTitle({busy, transitioning, transitionIndex, error, play,
 }) {
   const [camera, setCamera] = useState(venues.length - 1);
   return <>
-    <div className={"circuitCover"+(transitioning?" zoomingIn":"")}>
+    <div className="circuitCover">
       <div className="coverPaintings" aria-hidden="true">
         {venues.map((venue, i) => <img key={venue.id} className={camera === i ? "inView" : ""} src={arenaImage(venue)} alt="" fetchPriority={i === venues.length - 1 ? "high" : "auto"} />)}
-        <img className="transitionPainting" src={arenaImage(venues[transitionIndex])} alt=""/>
         <div className="coverBot"><img src="/circuit/2976.webp" alt=""/></div>
       </div>
       <div className="coverCopy">
@@ -151,11 +143,11 @@ export function CircuitRun({meters, points, onMovementChange}: {meters: number; 
         <div className="tireMarks" ref={tireMarks}/>
       </div>
       <div className="driveRobot" ref={robot} aria-hidden="true"><div className="botAssembly"><i className="driveShadow"/><img src="/circuit/2976.webp" alt=""/></div></div>
-      <div className="raceHud"><div className="cameraStation"><small>FIELD {String(venueIndex+1).padStart(2,"0")} / 05</small><b>{venue.name}</b></div>
-        <div className="odometer"><small>DISTANCE</small><b><span ref={distanceText}>{format(initialMeters)}</span> <em>m</em></b></div>
+      <div className="raceHud"><div className="cameraStation"><small>Field {String(venueIndex+1).padStart(2,"0")} / 05</small><b>{venue.name}</b></div>
+        <div className="odometer"><small>Distance</small><b><span ref={distanceText}>{format(initialMeters)}</span> <em>m</em></b></div>
       </div>
     </div>
-    <div className="runStrip"><span><Icon name="chip" size={15}/> TEAM 2976</span><span><b>{points}</b> PTS</span></div>
+    <div className="runStrip"><span><Icon name="chip" size={15}/> Team 2976</span><span><b>{points}</b> pts</span></div>
     <span className="readerOnly">{format(meters)} meters earned. {venues[locateRobot(meters).index].name}.</span>
   </section>;
 }

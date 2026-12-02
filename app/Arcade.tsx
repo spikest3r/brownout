@@ -8,6 +8,7 @@ import {Icon,request,pad} from "./ui";
 
 import {CircuitTitle, CircuitRun, TitleMark} from "./Circuit";
 import {NextGameCountdown,ScorecardRounds,type ScoreRow} from "./Scorecard";
+import {SiteFooter} from "./SiteFooter";
 import {playCue,startDrive,stopDrive,type AudioState} from "./sound";
 import {locateRobot,METERS_PER_POINT,venues} from "../lib/circuit.ts";
 type AnswerResponse = {
@@ -33,13 +34,8 @@ export default function Arcade(){
  const [day,setDay]=useState(dayOf),[screen,screenTo]=useState("home"),[source,setSource]=useState("daily"),[game,setGame]=useState<Game|null>(null),[reveal,setReveal]=useState<ScoreRow|null>(null),[guess,setGuess]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[menu,setMenu]=useState(false),[sound,setSound]=useState(false),[archiveDate,setArchiveDate]=useState(""),[pass,setPass]=useState(false),[shareMsg,setShareMsg]=useState("");
  const [replayId,setReplayId]=useState<string|undefined>(undefined);
  const [runId,setRunId]=useState(0);
- const [transitioning,setTransitioning]=useState(false);
- const [transitionIndex,setTransitionIndex]=useState(0);
- const [arriving,setArriving]=useState(false);
- const [landing,setLanding]=useState(false);
  const [driving,setDriving]=useState(false);
  const courseTop=useRef<HTMLDivElement>(null);
- const arrivalTimer=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const [suggestions,setSuggestions]=useState<string[]>([]),[selectedSuggestion,setSelectedSuggestion]=useState(0);
  const entry=useRef<HTMLInputElement>(null),audio=useRef<AudioState|null>(null),menuButton=useRef<HTMLButtonElement>(null);
  const driveWasActive=useRef(false);
@@ -48,7 +44,6 @@ export default function Arcade(){
  useEffect(()=>{request<{day: string}>("today").then(v=>setDay(v.day)).catch(()=>{});if(location.hash==="#workshop")location.replace("/developer");try{setSound(localStorage.getItem("pit-sound")==="1")}catch{}},[]);
  useEffect(()=>{const interval=setInterval(()=>setDay(dayOf()),30000);return()=>clearInterval(interval)},[]);
  useEffect(()=>{const close=(e: KeyboardEvent)=>{if(e.key==="Escape"&&menu){setMenu(false);menuButton.current?.focus()}};window.addEventListener("keydown",close);return()=>window.removeEventListener("keydown",close)},[menu]);
- useEffect(()=>()=>clearTimeout(arrivalTimer.current),[]);
  useEffect(()=>{
    if(driving){driveWasActive.current=true;startDrive(audio,sound)}
    else{stopDrive(audio);if(driveWasActive.current&&screen==="reveal")playCue(audio,sound,"arrival",reveal?.tier);driveWasActive.current=false}
@@ -77,34 +72,20 @@ export default function Arcade(){
      const attempt=kind==="replay"?crypto.randomUUID():undefined;
      const g: Game=kind==="practice"?{day,count:1,version:0,total:0,results:[],current:{category:practice.category,prompt:practice.prompt}}:await request<Game>("start",{day:d,replayId:attempt});
      setDriving(false);
-     const animateHome=screen==="home"&&kind==="daily"&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-     if(animateHome){
-       setTransitionIndex(locateRobot(g.total*METERS_PER_POINT).index);
-       setTransitioning(true);
-       // Let the cover crossfade to the destination artwork before changing screens.
-       await new Promise(resolve=>setTimeout(resolve,650));
-     }
      const enterGame=()=>{
-       setTransitioning(false);setRunId(n=>n+1);setReplayId(attempt);
+       setRunId(n=>n+1);setReplayId(attempt);
        setGame(g);setSource(kind);setReveal(null);setGuess("");
        go(g.current?"round":"results");
      };
-     if(animateHome&&document.startViewTransition){
-       let entered=false;
-       try{
-         const transition=document.startViewTransition(()=>flushSync(()=>{setLanding(true);enterGame();entered=true}));
-         await transition.finished;
-       }catch{if(!entered)enterGame()}
-       setLanding(false);
+     // One cross-fade of the whole page. Nothing is morphed or resized, so the artwork keeps its pixels.
+     if(document.startViewTransition&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+       const transition=document.startViewTransition(()=>flushSync(enterGame));
+       await transition.finished.catch(()=>{});
      }else{
-       if(animateHome){
-         setArriving(true);clearTimeout(arrivalTimer.current);
-         arrivalTimer.current=setTimeout(()=>setArriving(false),850);
-       }
        enterGame();
      }
      focusAnswer()
-   }catch(e){setTransitioning(false);setLanding(false);setError((e as Error).message);playCue(audio,sound,"error")}finally{setBusy(false)}
+   }catch(e){setError((e as Error).message);playCue(audio,sound,"error")}finally{setBusy(false)}
  }
  async function submit(passing: boolean=false,answerText: string=guess){
    if(busy||!game?.current)return;
@@ -133,17 +114,17 @@ export default function Arcade(){
  }
  async function share(){if(!game)return;const s=(source==="replay"?"Pit Shift replay · ":"Pit Shift · ")+game.day+"\n"+game.results.map(r=>r.tier<0?"⬛":["⬜","🟩","🟦","🟪","🟨"][r.tier]).join("")+"  "+game.total+"/"+game.count*100+" pts · "+(game.total*METERS_PER_POINT).toLocaleString("en-US")+" m";try{await navigator.clipboard.writeText(s);setShareMsg("Scorecard copied")}catch{setShareMsg(s)}}
  const playing=["round","reveal","results"].includes(screen)&&!!game,matchDay=playing?game.day:day,id=pad(matchNumber(matchDay)),index=game?Math.min(game.version+(screen==="round"?1:0),game.count):0;
- return <><main className={"venue "+(playing?"playingVenue":screen==="home"?"homeVenue":"")+(transitioning?" leavingHome":"")}><section className="cabinet" aria-label="Pit Shift robotics arcade"><header className="scoreboard">
- <button ref={menuButton} className="menuKey" aria-label="Game menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}><span className="menuGlyph" aria-hidden="true"><i/><i/><i/></span></button><div className="scoreBrand"><TitleMark compact/></div><div className="matchDate"><span>{playing&&source==="practice"?"PRACTICE FIELD":playing&&source==="replay"?"REPLAY #"+id:"MATCH DAY #"+id}</span><b>{displayDate(matchDay)}</b></div><div className="dashLights" aria-label={playing?game.version+" prompts completed":"Five prompts"}>{[0,1,2,3,4].map(i=><i key={i} className={playing&&i<game.version?"lit":""}/>)}</div>{playing&&<div className="matchScore"><small>SCORE</small><strong>{game.total}</strong></div>}<button className="headerArchive" onClick={()=>go("archive")}><Icon name="calendar" size={15}/><span>Match archive</span></button><button className="audioKey" title={sound?"Mute sound":"Enable sound"} aria-label={sound?"Mute sound":"Enable sound"} aria-pressed={sound} onClick={()=>{const v=!sound;setSound(v);try{localStorage.setItem("pit-sound",v?"1":"0")}catch{}playCue(audio,v,"toggle")}}><Icon name={sound?"volume":"mute"} size={21}/></button>
+ return <><main className={"venue "+(playing?"playingVenue":screen==="home"?"homeVenue":"")}><section className="cabinet" aria-label="Pit Shift robotics arcade"><header className="scoreboard">
+ <button ref={menuButton} className="menuKey" aria-label="Game menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}><span className="menuGlyph" aria-hidden="true"><i/><i/><i/></span></button><div className="scoreBrand"><TitleMark compact/></div><div className="matchDate"><span>{playing&&source==="practice"?"Practice field":playing&&source==="replay"?"Replay #"+id:"Match day #"+id}</span><b>{displayDate(matchDay)}</b></div><div className="dashLights" aria-label={playing?game.version+" prompts completed":"Five prompts"}>{[0,1,2,3,4].map(i=><i key={i} className={playing&&i<game.version?"lit":""}/>)}</div>{playing&&<div className="matchScore"><small>Score</small><strong>{game.total}</strong></div>}<button className="headerArchive" onClick={()=>go("archive")}><Icon name="calendar" size={15}/><span>Match archive</span></button><button className="audioKey" title={sound?"Mute sound":"Enable sound"} aria-label={sound?"Mute sound":"Enable sound"} aria-pressed={sound} onClick={()=>{const v=!sound;setSound(v);try{localStorage.setItem("pit-sound",v?"1":"0")}catch{}playCue(audio,v,"toggle")}}><Icon name={sound?"volume":"mute"} size={21}/></button>
  {menu&&<div className="cabMenu">{[["home","Title screen"],["guide","How to play"],["archive","Match archive"]].map(([s,n])=><button key={s} onClick={()=>go(s)}>{n}</button>)}<a href="/developer">Developer desk</a></div>}</header>
- <div ref={courseTop} style={(arriving?{"--arrival-art":`url('/circuit/${venues[transitionIndex].id}.webp')`}:undefined) as CSSProperties|undefined} className={"fieldScreen "+(screen==="home"?"homeCircuit":playing?"activeCircuit":"innerScreen")+(arriving&&playing?" arriving":"")+(landing&&playing?" landing":"")+(screen==="reveal"&&reveal&&reveal.tier>=3?" tierMoment tier"+reveal.tier:"")+(driving?" driving":"")}>
- {screen==="home"?<CircuitTitle busy={busy} transitioning={transitioning} transitionIndex={transitionIndex} error={error} play={()=>start()} practice={()=>start(day,"practice")} guide={()=>go("guide")}/>:
- screen==="guide"?<section className="sheet"><div className="sectionTag"><Icon name="book"/> FIELD MANUAL</div><h2>How to play</h2><ol>{instructions.map(([a,b])=><li key={a}><b>{a}</b><p>{b}</p></li>)}</ol><div className="tierKey">{TIERS.map(t=><span key={t.name} style={{color:t.color}}><Icon name={t.icon} size={13}/>{t.name} · {t.points}</span>)}</div><div className="actions"><button className="primary" onClick={()=>start()} disabled={busy}>Play today’s game</button><button className="secondary" onClick={()=>start(day,"practice")}>Try practice</button></div>{error&&<p role="alert">{error}</p>}</section>:
- screen==="archive"?<section className="sheet"><div className="sectionTag"><Icon name="calendar"/> MATCH RECORDS</div><h2>Match archive</h2><p>Pick a previous match from the last 30 days. Each date keeps its own scorecard.</p><label className="datePicker">Match date<input type="date" value={archiveDate} min={moveDay(day,-30)} max={moveDay(day,-1)} onChange={e=>setArchiveDate(e.target.value)}/></label><div className="actions"><button className="primary" disabled={busy||!archiveDate||archiveDate>=day||archiveDate<moveDay(day,-30)} onClick={()=>start(archiveDate,"archive")}>Play selected match</button><button className="secondary" onClick={()=>go("home")}>Title screen</button></div>{error&&<p className="error" role="alert">{error}</p>}</section>:
+ <div ref={courseTop} className={"fieldScreen "+(screen==="home"?"homeCircuit":playing?"activeCircuit":"innerScreen")}>
+ {screen==="home"?<CircuitTitle busy={busy} error={error} play={()=>start()} practice={()=>start(day,"practice")} guide={()=>go("guide")}/>:
+ screen==="guide"?<section className="sheet"><div className="sectionTag"><Icon name="book" size={14}/>Guide</div><h2>How to play</h2><ol>{instructions.map(([a,b])=><li key={a}><b>{a}</b><p>{b}</p></li>)}</ol><div className="tierKey">{TIERS.map(t=><span key={t.name} style={{background:t.color}}><Icon name={t.icon} size={13}/>{t.name} · {t.points}</span>)}</div><div className="actions"><button className="primary" onClick={()=>start()} disabled={busy}>Play today’s game</button><button className="secondary" onClick={()=>start(day,"practice")}>Try practice</button></div>{error&&<p role="alert">{error}</p>}</section>:
+ screen==="archive"?<section className="sheet"><div className="sectionTag"><Icon name="calendar" size={14}/>Match records</div><h2>Match archive</h2><p>Pick a previous match from the last 30 days. Each date keeps its own scorecard.</p><label className="datePicker">Match date<input type="date" value={archiveDate} min={moveDay(day,-30)} max={moveDay(day,-1)} onChange={e=>setArchiveDate(e.target.value)}/></label><div className="actions"><button className="primary" disabled={busy||!archiveDate||archiveDate>=day||archiveDate<moveDay(day,-30)} onClick={()=>start(archiveDate,"archive")}>Play selected match</button><button className="secondary" onClick={()=>go("home")}>Title screen</button></div>{error&&<p className="error" role="alert">{error}</p>}</section>:
  playing?<><CircuitRun key={runId} meters={game.total*METERS_PER_POINT} points={game.total} onMovementChange={setDriving}/>
  {screen==="results"?<section className="sheet resultSheet" aria-label="Scorecard">
   <div className="scorecardSummary" data-score={game.total}>
-   <div className="scoreIssue">{source==="practice"?"PIT SHIFT · PRACTICE":source==="replay"?"PIT SHIFT · REPLAY #"+id:"PIT SHIFT #"+id+" · "+new Date(matchDay+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}</div>
+   <div className="scoreIssue">{source==="practice"?"Pit Shift · practice":source==="replay"?"Pit Shift · replay #"+id:"Pit Shift #"+id+" · "+new Date(matchDay+"T12:00:00Z").toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"})}</div>
    <div className="finalScore"><strong>{game.total}</strong><small>/ {game.count*100}</small></div>
    <p className="scoreDestination">{(game.total*METERS_PER_POINT).toLocaleString("en-US")} m · {venues[locateRobot(game.total*METERS_PER_POINT).index].name}</p>
    <div className="scoreMedals" aria-label="Points by round">{game.results.map((row,i)=><div className={"scoreMedal"+(row.points<=10?" scoreMedalLow":"")} key={i} style={{"--answer-tier":TIERS[row.tier]?.color||"#e7dfc8"} as CSSProperties}><Icon name={row.points<=10?"book":"trophy"} size={24}/><span>{row.points}</span></div>)}</div>
@@ -156,11 +137,11 @@ export default function Arcade(){
   <ScorecardRounds results={game.results}/>
   <button className="scoreHome" type="button" onClick={()=>go("home")}>Title screen</button>
   {error&&<p className="error" role="alert">{error}</p>}<p role="status">{shareMsg}</p></section>:
- <section className={"answerDock "+(screen==="reveal"?"revealing":"answering")} aria-live="polite">{screen==="reveal"&&reveal?<><div className="questionCard"><div className="promptTop"><span>{source==="practice"?"PRACTICE":"PROMPT "+index+" OF "+game.count}</span><span><Icon name="toolbox" size={15}/> {screen==="reveal"?reveal?.category:game.current?.category}</span></div><div className="answerReward"><span style={{color:TIERS[reveal.tier]?.color}}><Icon name={TIERS[reveal.tier]?.icon||"terminal"} size={24}/>{TIERS[reveal.tier]?.name||"Pass"}</span><b>+{(reveal.points*METERS_PER_POINT).toLocaleString("en-US")} m <small>+{reveal.points} pts</small></b></div><h2>{reveal.name}</h2><p className="revealPrompt">{reveal.prompt}</p></div><div className="bottomAction"><button className="primary" onClick={advanceRound}>{game.current?"Next prompt ↵":"On to awards ↵"}</button></div></>:
- <><div className="questionCard"><div className="promptTop"><span>{source==="practice"?"PRACTICE":"PROMPT "+index+" OF "+game.count}</span><span><Icon name="toolbox" size={15}/> {screen==="reveal"?reveal?.category:game.current?.category}</span></div><h2>{game.current?.prompt}</h2><p className="answerHint">Rarer answers drive your team farther.</p></div><form onSubmit={e=>{e.preventDefault();if(suggestions.length)submit(false,suggestions[selectedSuggestion]);else submit()}}><label className="inputLabel" htmlFor="guess">YOUR ANSWER</label><div className="guessBox"><span>›</span><input ref={entry} id="guess" value={guess} autoComplete="off" disabled={busy} maxLength={120} placeholder="Type an answer…" onKeyDown={e=>{if(suggestions.length&&(e.key==="ArrowDown"||e.key==="ArrowUp")){e.preventDefault();setSelectedSuggestion(i=>(i+(e.key==="ArrowDown"?1:-1)+suggestions.length)%suggestions.length)}}} onChange={e=>{setGuess(e.target.value);setSuggestions([]);setSelectedSuggestion(0);setError("")}}/></div>{error&&<p className="error" role="alert">{error}</p>}{!suggestions.length&&<div className="actions"><button type="submit" className="primary" disabled={busy} aria-busy={busy}><Icon name="bolt"/>{busy?"Checking…":"Lock in answer"}</button><button type="button" className="textBtn" disabled={busy} onClick={()=>setPass(!pass)}>Pass round</button></div>}{suggestions.length>0&&<div className="spellingBox">
+ <section className={"answerDock "+(screen==="reveal"?"revealing":"answering")} aria-live="polite">{screen==="reveal"&&reveal?<><div className="questionCard"><div className="promptTop"><span>{source==="practice"?"Practice":"Prompt "+index+" of "+game.count}</span><span><Icon name="toolbox" size={14}/> {screen==="reveal"?reveal?.category:game.current?.category}</span></div><div className="answerReward"><span className="tierChip" style={{"--answer-tier":TIERS[reveal.tier]?.color} as CSSProperties}><Icon name={TIERS[reveal.tier]?.icon||"terminal"} size={24}/>{TIERS[reveal.tier]?.name||"Pass"}</span><b>+{(reveal.points*METERS_PER_POINT).toLocaleString("en-US")} m <small>+{reveal.points} pts</small></b></div><h2>{reveal.name}</h2><p className="revealPrompt">{reveal.prompt}</p></div><div className="bottomAction"><button className="primary" onClick={advanceRound}>{game.current?"Next prompt":"On to awards"}</button></div></>:
+ <><div className="questionCard"><div className="promptTop"><span>{source==="practice"?"Practice":"Prompt "+index+" of "+game.count}</span><span><Icon name="toolbox" size={14}/> {screen==="reveal"?reveal?.category:game.current?.category}</span></div><h2>{game.current?.prompt}</h2><p className="answerHint">Rarer answers drive your team farther.</p></div><form onSubmit={e=>{e.preventDefault();if(suggestions.length)submit(false,suggestions[selectedSuggestion]);else submit()}}><label className="inputLabel" htmlFor="guess">Your answer</label><div className="guessBox"><input ref={entry} id="guess" value={guess} autoComplete="off" disabled={busy} maxLength={120} placeholder="Type an answer…" onKeyDown={e=>{if(suggestions.length&&(e.key==="ArrowDown"||e.key==="ArrowUp")){e.preventDefault();setSelectedSuggestion(i=>(i+(e.key==="ArrowDown"?1:-1)+suggestions.length)%suggestions.length)}}} onChange={e=>{setGuess(e.target.value);setSuggestions([]);setSelectedSuggestion(0);setError("")}}/></div>{error&&<p className="error" role="alert">{error}</p>}{!suggestions.length&&<div className="actions"><button type="submit" className="primary" disabled={busy} aria-busy={busy}><Icon name="bolt"/>{busy?"Checking…":"Lock in answer"}</button><button type="button" className="textBtn" disabled={busy} onClick={()=>setPass(!pass)}>Pass round</button></div>}{suggestions.length>0&&<div className="spellingBox">
  <p>{suggestions.length===1?"Did you mean “"+suggestions[0]+"”? Press Enter to use it.":"Did you mean one of these? Use ↑/↓ and Enter."}</p>
  <div className="actions">{suggestions.map((name,i)=><button type="button" className={"primary"+(i===selectedSuggestion?" suggestionSelected":"")} aria-current={i===selectedSuggestion?"true":undefined} disabled={busy} key={name} onClick={()=>submit(false,name)}>Use {name}</button>)}<button type="button" className="textBtn" disabled={busy} onClick={()=>{setSuggestions([]);focusAnswer()}}>Edit my answer</button></div>
  </div>}</form>{pass&&<div className="confirm">Pass for 0 points? <button onClick={()=>submit(true)}>Confirm pass</button><button onClick={()=>setPass(false)}>Cancel</button></div>}</>}</section>}</>:null}
  </div></section>
- <footer className="venueFoot"><span>Independent fan game · FLL / FTC / FRC</span></footer></main></>
+ <SiteFooter/></main></>
 }
