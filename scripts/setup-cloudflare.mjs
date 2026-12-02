@@ -1,4 +1,4 @@
-// One-time Cloudflare setup for Pit Shift. Safe to run again: each step is skipped when it is already done.
+// One-time Cloudflare setup for Brownout. Safe to run again: each step is skipped when it is already done.
 //   1. Signs you in to Cloudflare with Wrangler (opens a browser).
 //   2. Creates the D1 database "pit-shift" if it does not exist.
 //   3. Writes its ID into wrangler.jsonc.

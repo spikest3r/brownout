@@ -73,7 +73,7 @@ export default function Workshop(){
    }catch(e){setError((e as Error).message)}finally{setBusy(false)}
  }
  return <main className="devPage">
-   <div className="devTop"><Link href="/" className="devBrand"><Icon name="bolt"/> PIT SHIFT</Link>{access?.editor&&<button className="textBtn" onClick={logout} disabled={busy}>Lock desk</button>}</div>
+   <div className="devTop"><Link href="/" className="devBrand"><Icon name="bolt"/>Brownout</Link>{access?.editor&&<button className="textBtn" onClick={logout} disabled={busy}>Lock desk</button>}</div>
    {!access?.editor?<section className="lockCard panel"><Icon name="toolbox" size={36}/><h1>Developer desk</h1><p>Enter the team passcode to edit the daily matches.</p><form onSubmit={login}><label htmlFor="passcode">Developer passcode</label><input id="passcode" autoComplete="current-password" type="password" required maxLength={160} value={pass} onChange={e=>setPass(e.target.value)}/><button className="primary" disabled={busy||!access}>{busy?"Checking…":"Unlock desk"}</button></form>{error&&<p role="alert" className="error">{error}</p>}</section>:
    <><section className="deskTitle"><h1>Developer desk</h1><p>Today shows five scheduled rounds. Browse all {seed.length} starter questions in the library below.</p></section>
    {!form?<p role="status">{error||"Loading the match schedule…"}</p>:<div className="deskGrid">
@@ -95,7 +95,7 @@ export default function Workshop(){
          <button type="button" className="secondary" disabled={busy} onClick={()=>{if(canSwitch())change(toForm(selectedBank))}}>Load into Q{pad(slot+1)} draft</button>
        </div>
      </aside>
-     <section className="panel deskForm"><div className="panelhead"><span className="sectionTag">QUESTION {pad(slot+1)} / 05</span><span className="tag">{dirty?"Unsaved edits":rows[slot].hasDraft?"Saved draft":rows[slot].source}</span></div>
+     <section className="panel deskForm"><div className="panelhead"><span className="sectionTag">Question {pad(slot+1)} of 05</span><span className="tag">{dirty?"Unsaved edits":rows[slot].hasDraft?"Saved draft":rows[slot].source}</span></div>
        <fieldset disabled={busy}><div className="deskLead"><h2>Question details</h2><button type="button" className="textBtn" onClick={()=>{if(canSwitch())change(toForm({prompt:"",category:"Toolbox",answers:[]}))}}>Start blank</button></div>
          <label>Prompt<textarea rows={2} maxLength={240} value={form.prompt} onChange={e=>change({...form,prompt:e.target.value})} placeholder="Name a drill bit or driver bit."/></label>
          <label>Category<select value={form.category} onChange={e=>change({...form,category:e.target.value})}>{CATEGORIES.map(c=><option key={c}>{c}</option>)}</select></label>

@@ -16,7 +16,9 @@
     "db:generate": "drizzle-kit generate",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
-    "test": "node scripts/check-game.ts"
+    "test": "node scripts/check-game.ts",
+    "expand-answers": "node scripts/expand-answers.ts",
+    "generate-questions": "node scripts/generate-questions.ts"
   },
   "dependencies": {
     "drizzle-orm": "0.45.2",

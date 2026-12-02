@@ -1,6 +1,6 @@
-# Pit Shift
+# Brownout
 
-Pit Shift is an independent pixel-art naming game for FLL, FTC, FRC and makers. Players start at a competition field title screen and pick today's match, a match from the last 30 days, or a practice round. Each match has five prompts. Answers score from 10 points (Kit Part) to 100 points (Blue Banner), and every point drives the team 10 meters toward Einstein. The daily schedule follows Pacific time.
+Brownout is an independent pixel-art naming game for FLL, FTC, FRC and makers. Players start at a competition field title screen and pick today's match, a match from the last 30 days, or a practice round. Each match has five prompts. Answers score from 10 points (Kit Part) to 100 points (Blue Banner), and every point drives the team 10 meters toward Einstein. The daily schedule follows Pacific time.
 
 ## Features
 
@@ -106,6 +106,8 @@ Matching ignores case, spacing, punctuation, and accents. Close spellings, lette
 | `npm run db:migrate:remote` | Apply migrations to the deployed database |
 | `npm run db:generate` | Generate a migration in `drizzle/` after changing `db/schema.ts` |
 | `npm test` | Run the smoke test (`scripts/check-game.ts`) |
+| `npm run expand-answers` | Local only: ask Gemini for extra accepted answers and write `lib/generated-answers.ts`. Asks for your API key (hidden) or reads `GEMINI_API_KEY`. Flags: `--dry-run`, `--limit N`, `--only "text"`, `--per N`, `--model name` |
+| `npm run generate-questions` | Local only: ask Gemini for new questions with answers and write `lib/generated-questions.ts` (appended to the bank). Flags: `--count N`, `--batch N`, `--answers N`, `--category "Name"`, `--dry-run`, `--model name` |
 | `npm run typecheck` | Type-check the project |
 | `npm run lint` | Lint the project |
 
@@ -124,4 +126,4 @@ wrangler.jsonc  Worker and D1 configuration
 
 ## Credits and trademarks
 
-Pit Shift is an independent fan game. FIRST, FLL, FTC, FRC, and related names are trademarks of their owners, and this project is not affiliated with or endorsed by them.
+Brownout is an independent fan game. FIRST, FLL, FTC, FRC, and related names are trademarks of their owners, and this project is not affiliated with or endorsed by them.

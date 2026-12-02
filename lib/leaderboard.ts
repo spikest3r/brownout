@@ -3,8 +3,10 @@ import { hash } from "./developer.ts";
 
 // Errors whose message is safe to show the player. The API turns these into the given HTTP status.
 export class PitError extends Error {
-  constructor(message: string, readonly status = 400) {
+  readonly status: number;
+  constructor(message: string, status = 400) {
     super(message);
+    this.status = status;
   }
 }
 

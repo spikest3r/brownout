@@ -1,4 +1,5 @@
 import { normalize } from "./game.ts";
+import { generated } from "./generated-answers.ts";
 import type { Question } from "./types.ts";
 
 // Supplemental names for broad engineering prompts. Keep published editor banks intact;
@@ -224,9 +225,15 @@ const additions: Record<string, [string, number, ...string[]][]> = {
   ],
 };
 
+// True when a prompt has hand-researched supplements (the generator skips these).
+export function hasHandAdditions(prompt: string): boolean {
+  return Object.hasOwn(additions, prompt);
+}
+
+// Hand-written supplements come first, so they win over generated entries on conflicts.
 export function expandAnswers(q: Question): Question {
-  const extra=additions[q.prompt];
-  if(!extra) return q;
+  const extra=[...(additions[q.prompt]??[]),...(Object.hasOwn(generated,q.prompt)?generated[q.prompt]:[])];
+  if(!extra.length) return q;
   const answers=q.answers.map(a=>({...a,aliases:[...a.aliases]}));
   const used=new Set(answers.flatMap(a=>[a.name,...a.aliases].map(normalize)));
   const byName=new Map(answers.map(a=>[normalize(a.name),a]));

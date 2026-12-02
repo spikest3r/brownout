@@ -61,6 +61,7 @@ export function ScorePost({day}: {day: string}) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [posted, setPosted] = useState<Board | null>(null);
+  const [now] = useState(() => Date.now());
   useEffect(() => {
     let live = true;
     request<Profile>("me")
@@ -107,13 +108,12 @@ export function ScorePost({day}: {day: string}) {
   </div>;
 
   const needsName = !profile.name || editing;
-  const locked = profile.nextNameChangeAt !== null && profile.nextNameChangeAt > Date.now();
+  const locked = profile.nextNameChangeAt !== null && profile.nextNameChangeAt > now;
   return <div className="postBox">
     {needsName ? <>
-      <label className="inputLabel" htmlFor="postName">{profile.name ? "NEW NAME" : "YOUR NAME"}</label>
+      <label className="inputLabel" htmlFor="postName">{profile.name ? "New name" : "Your name"}</label>
       <div className="guessBox">
-        <span>›</span>
-        <input id="postName" value={name} maxLength={16} autoComplete="nickname" disabled={busy} placeholder="3 to 16 characters" onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); profile.name ? saveNewName() : post(); } }}/>
+        <input id="postName" value={name} maxLength={16} autoComplete="nickname" disabled={busy} placeholder="3 to 16 characters" onChange={e => setName(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); if (profile.name) saveNewName(); else post(); } }}/>
       </div>
       <div className="actions">
         <button type="button" className="primary" disabled={busy} onClick={profile.name ? saveNewName : post}>

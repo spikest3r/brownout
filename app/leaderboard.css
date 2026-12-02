@@ -28,10 +28,10 @@
   border: 0;
   background: transparent;
   color: var(--ps-muted);
-  font: 600 14px Arial, Helvetica, sans-serif;
+  font: 500 14px var(--ps-font);
   cursor: pointer;
 }
-.boardToggle button[aria-pressed="true"] { background: var(--ps-panel-raised); color: var(--ps-accent); }
+.boardToggle button[aria-pressed="true"] { background: var(--ps-panel-raised); color: var(--ps-ink); }
 .boardNote { margin: 10px 0 0; color: var(--ps-muted); font-size: 14px; }
 .boardRows { list-style: none; margin: 12px 0 0; padding: 0; }
 .boardRows li {
@@ -47,7 +47,7 @@
 .boardName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .boardName small { color: var(--ps-muted); }
 .boardScore { font-weight: 700; font-variant-numeric: tabular-nums; }
-.boardRows li.boardYou { color: var(--ps-accent); }
+.boardRows li.boardYou { color: var(--ps-accent-text); }
 .boardMe { margin: 10px 0 0; color: var(--ps-muted); font-size: 14px; }
 
 .postBox { margin: 16px 0 4px; }
@@ -57,7 +57,7 @@
   align-items: center;
   gap: 8px;
   margin: 16px 0 4px;
-  color: var(--ps-accent);
+  color: var(--ps-accent-text);
   font-size: 15px;
 }
 .postBox .guessBox { margin-bottom: 12px; }

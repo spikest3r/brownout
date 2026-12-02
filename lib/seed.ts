@@ -1,4 +1,5 @@
 import {questionBank} from "./question-bank.ts";
+import {generatedQuestions} from "./generated-questions.ts";
 import type {Question} from "./types.ts";
 // Each semicolon-delimited entry is a canonical answer followed by optional aliases.
 function prompt(category: string,title: string,tiers: string[]): Question {return {category,prompt:title,answers:tiers.flatMap((row,tier)=>row.split(";").filter(Boolean).map(item=>{const [name,...aliases]=item.split("|");return {name,aliases,tier};}))};}
@@ -26,7 +27,7 @@ q("Game history","Name a FIRST robotics game or LEGO League Challenge theme.",["
 q("Game history","Name a FIRST Tech Challenge game from 2015–16 through 2024–25.",["INTO THE DEEP;CENTERSTAGE","POWERPLAY;FREIGHT FRENZY","ULTIMATE GOAL;SKYSTONE;ROVER RUCKUS","RELIC RECOVERY;VELOCITY VORTEX","RES-Q"]),
 q("Game history","Name a FIRST LEGO League Challenge season from 2015–16 through 2024–25.",["SUBMERGED;MASTERPIECE","SUPERPOWERED;CARGO CONNECT","RePLAY;CITY SHAPER;INTO ORBIT","HYDRO DYNAMICS;ANIMAL ALLIES","TRASH TREK"])
 ];
-export const seed=[...legacySeed,...questionBank];
+export const seed=[...legacySeed,...questionBank,...generatedQuestions];
 // A coprime stride walks the whole bank before repeating and mixes adjacent topics.
 export function starter(day: string): Question[] {
   const days=Math.floor((Date.parse(day+"T12:00:00Z")-Date.parse("2026-11-21T12:00:00Z"))/86400000);
