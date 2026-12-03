@@ -5,7 +5,7 @@ Brownout is an independent pixel-art naming game for FLL, FTC, FRC and makers. P
 ## Features
 
 - **Daily match:** five prompts per day, rotating automatically through a built-in bank of 213 starter questions.
-- **Leaderboard:** post your daily score under a name, then see the top 10 for **Today** or **All-time** on the title screen.
+- **Leaderboard:** post your daily score under a name, then see today's top 10 on the title screen.
 - **Match archive:** replay any match from the last 30 days.
 - **Replays:** after a match, **Replay this match** starts the same questions with a fresh score. Set `REPLAY_ENABLED` to `false` in `lib/game.ts` to turn it off.
 - **Practice field:** a single-prompt sandbox.
@@ -72,7 +72,7 @@ npx wrangler d1 export pit-shift --remote --output backup.sql
 - After a daily match, the results screen lets the player post their score. The first post asks for a name: 3–16 letters, numbers, spaces, `-` or `_`. Names are unique, ignoring case and punctuation. A basic profanity and impersonation filter applies; its lists are in `lib/names.ts`.
 - A player is identified by a cookie on their device. No account or login is needed. Clearing cookies starts a new player.
 - A name can be changed once every 24 hours. Scores stay with the player.
-- The title screen shows the top 10 for **Today** and **All-time** (total points across posted matches).
+- The title screen shows the top 10 for today's match.
 - Scores are computed on the server from the saved match. The browser never sends a score.
 
 ## Developer desk
@@ -88,6 +88,14 @@ Open `/developer` and enter the passcode. Pick **Today**, **Tomorrow**, or a cal
 - The **Question bank** lists all 213 starter prompts, with their answers and aliases. **Load into Qxx draft** copies one into the selected slot.
 
 Locking the desk, or waiting four hours, ends the session.
+
+### Leaderboard settings
+
+The desk also shows **Leaderboard settings** for any match date, with the scores posted for it. Each action needs a typed confirmation, and the server checks it too:
+
+- **Remove** deletes one player’s score for that date.
+- **Clear** deletes every score for one date. Type the date to enable it.
+- **Nuke everything** deletes all scores on every date and all player names, so the names become free. Type `NUKE EVERYTHING`, tick the checkbox, then confirm in the browser prompt. Match questions and past runs are kept.
 
 ### How answers are matched
 

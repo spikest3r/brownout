@@ -70,24 +70,56 @@ export async function profileOf(db: D1Database, token: string, now: number): Pro
 }
 
 export interface BoardRow { rank: number; name: string; score: number; you: boolean }
-export interface Board { scope: "today" | "all"; day: string; rows: BoardRow[]; me: { rank: number; name: string; score: number } | null }
+export interface Board { scope: "today"; day: string; rows: BoardRow[]; me: { rank: number; name: string; score: number } | null }
 
-// Today: one official score per player for the match day. All-time: the sum of each player's daily scores.
-export async function boardFor(db: D1Database, token: string, scope: "today" | "all", day: string): Promise<Board> {
-  const ranked = scope === "today"
-    ? { from: "scores", where: "day=?", args: [day], key: "player_id", score: "score", first: "created_at" }
-    : { from: "scores", where: "1=1", args: [], key: "player_id", score: "SUM(score)", first: "MIN(created_at)" };
-  // Aggregate once per scope so the top list and the player's own rank use the same numbers.
-  const totals = `SELECT ${ranked.key} AS id, ${ranked.score} AS score, ${ranked.first} AS first FROM ${ranked.from} WHERE ${ranked.where} GROUP BY ${ranked.key}`;
+// Today's board: one official score per player for the match day.
+export async function boardFor(db: D1Database, token: string, day: string): Promise<Board> {
+  const totals = "SELECT player_id AS id, score AS score, created_at AS first FROM scores WHERE day=?";
   const [top, mine] = await Promise.all([
-    db.prepare(`SELECT t.id AS id, p.name AS name, t.score AS score FROM (${totals}) t JOIN players p ON p.id=t.id ORDER BY t.score DESC, t.first ASC LIMIT ${BOARD_SIZE}`).bind(...ranked.args).all<{ id: string; name: string; score: number }>(),
+    db.prepare(`SELECT t.id AS id, p.name AS name, t.score AS score FROM (${totals}) t JOIN players p ON p.id=t.id ORDER BY t.score DESC, t.first ASC LIMIT ${BOARD_SIZE}`).bind(day).all<{ id: string; name: string; score: number }>(),
     token ? db.prepare(`SELECT p.name AS name, t.score AS score, (SELECT COUNT(*) FROM (${totals}) o WHERE o.score > t.score OR (o.score = t.score AND o.first < t.first)) + 1 AS rank FROM (${totals}) t JOIN players p ON p.id=t.id WHERE t.id=?`)
-      .bind(...ranked.args, ...ranked.args, token).first<{ name: string; score: number; rank: number }>() : Promise.resolve(null),
+      .bind(day, day, token).first<{ name: string; score: number; rank: number }>() : Promise.resolve(null),
   ]);
   return {
-    scope,
+    scope: "today",
     day,
     rows: top.results.map((row, i) => ({ rank: i + 1, name: row.name, score: row.score, you: row.id === token })),
     me: mine ? { rank: mine.rank, name: mine.name, score: mine.score } : null,
   };
+}
+
+// Developer desk: the day's entries plus totals, so the desk can show what a wipe would remove.
+export interface AdminEntry { rank: number; name: string; nameKey: string; score: number; createdAt: number }
+export interface AdminBoard { day: string; entries: AdminEntry[]; totalScores: number; totalPlayers: number }
+
+export async function adminBoard(db: D1Database, day: string): Promise<AdminBoard> {
+  const [list, counts] = await Promise.all([
+    db.prepare("SELECT p.name AS name, p.name_key AS nameKey, s.score AS score, s.created_at AS createdAt FROM scores s JOIN players p ON p.id=s.player_id WHERE s.day=? ORDER BY s.score DESC, s.created_at ASC")
+      .bind(day).all<{ name: string; nameKey: string; score: number; createdAt: number }>(),
+    db.prepare("SELECT (SELECT COUNT(*) FROM scores) AS scores, (SELECT COUNT(*) FROM players) AS players").bind().first<{ scores: number; players: number }>(),
+  ]);
+  return {
+    day,
+    entries: list.results.map((row, i) => ({ rank: i + 1, name: row.name, nameKey: row.nameKey, score: row.score, createdAt: row.createdAt })),
+    totalScores: counts?.scores ?? 0,
+    totalPlayers: counts?.players ?? 0,
+  };
+}
+
+// Removes one player's score for a day. Returns how many rows were deleted (0 or 1).
+export async function removeScore(db: D1Database, day: string, nameKey: string): Promise<number> {
+  const result = await db.prepare("DELETE FROM scores WHERE day=? AND player_id=(SELECT id FROM players WHERE name_key=?)").bind(day, nameKey).run();
+  return result.meta.changes ?? 0;
+}
+
+export async function clearDay(db: D1Database, day: string): Promise<number> {
+  const result = await db.prepare("DELETE FROM scores WHERE day=?").bind(day).run();
+  return result.meta.changes ?? 0;
+}
+
+// Deletes every score and every player name. Match runs and questions are kept.
+export async function clearEverything(db: D1Database): Promise<{ scores: number; players: number }> {
+  const before = await adminBoard(db, "");
+  await db.batch([db.prepare("DELETE FROM scores").bind(), db.prepare("DELETE FROM players").bind()]);
+  return { scores: before.totalScores, players: before.totalPlayers };
 }

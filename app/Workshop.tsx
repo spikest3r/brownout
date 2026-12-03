@@ -5,6 +5,7 @@ import {formatAnswerBoxes,parseAnswerBoxes} from "../lib/bulk-answers.ts";
 import {seed} from "../lib/seed.ts";
 import {expandAnswers} from "../lib/expanded-answers.ts";
 import {Icon,request,pad} from "./ui";
+import {LeaderboardAdmin} from "./Leaderboard";
 import Link from "next/link";
 import type {Answer, Question} from "../lib/types.ts";
 
@@ -109,5 +110,6 @@ export default function Workshop(){
          {msg&&<p className="success" role="status">{msg}</p>}{error&&<p className="error" role="alert">{error}</p>}
        </fieldset>
      </section>
-   </div>}</>}</main>
+   </div>}
+   <LeaderboardAdmin today={access.day}/></>}</main>
 }
