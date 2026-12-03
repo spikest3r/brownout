@@ -272,9 +272,9 @@ button[aria-busy="true"]::before {
 .sponsorRow img { height: 24px; width: auto; filter: grayscale(1); opacity: .8; transition: opacity 150ms var(--ps-ease); }
 .sponsorRow a:hover img { opacity: 1; }
 
-/* Inner pages sit on a dimmed photo of the regional field, with the sheet on paper. */
+/* Inner pages sit over the dimmed Einstein painting, with the sheet on paper. */
 .innerScreen { min-height: 560px; padding: var(--ps-space-6) var(--ps-space-4); justify-content: center; background: var(--ps-field); }
-.innerScreen::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(28, 26, 23, .55), rgba(28, 26, 23, .8)), url("/circuit/regional.webp") center / cover no-repeat; }
+.innerScreen::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(28, 26, 23, .55), rgba(28, 26, 23, .8)), url("/circuit/einstein.webp") center / cover no-repeat; }
 .sheet {
   width: min(640px, 100%); margin: auto;
   padding: var(--ps-space-6);

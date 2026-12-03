@@ -4,10 +4,8 @@ export const METERS_PER_POINT = 10;
 export const FINISH = 5000;
 export const PANEL_STEP = 0.84;
 export const venues: Venue[] = [
-  { id: "fll", short: "FLL", name: "FLL Challenge", event: "LEGO ruins", start: 0 },
-  { id: "istanbul", short: "Istanbul", name: "FTC Istanbul", event: "World Championship", start: 600 },
-  { id: "regional", short: "Regional", name: "FRC Regional", event: "Regional competition", start: 1250 },
-  { id: "district", short: "District", name: "District Championship", event: "FRC district final", start: 2000 },
+  { id: "fll", short: "FLL", name: "FLL Challenge", event: "LEGO missions", start: 0 },
+  { id: "ftc", short: "FTC", name: "FTC Championship", event: "FIRST Tech Challenge", start: 600 },
   { id: "einstein", short: "Einstein", name: "Einstein Field", event: "FRC World Championship", start: 2900 }
 ];
 
