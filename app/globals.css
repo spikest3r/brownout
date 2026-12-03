@@ -314,7 +314,9 @@ button[aria-busy="true"]::before {
 .playingVenue .headerArchive { display: none; }
 .playingVenue .cabMenu { top: 72px; left: clamp(16px, 3vw, 40px); }
 .playingVenue:has(.resultSheet) .scoreboard { display: none; }
-.playingVenue .activeCircuit { position: relative; min-height: 100svh; overflow: hidden; background: var(--ps-field); }
+.playingVenue .activeCircuit { position: relative; min-height: 100svh; min-height: 100dvh; overflow: hidden; background: var(--ps-field); }
+/* The body's 100vh min-height is taller than the visible area on mobile browsers, which left a blank strip under the match screen. */
+body:has(.playingVenue) { min-height: 0; }
 .playingVenue .circuitRun { position: absolute; inset: 0; background: transparent; }
 .playingVenue .driveView { position: absolute; inset: 0; height: 100%; background: var(--ps-field); }
 .playingVenue .driveView::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(28, 26, 23, .8) 0%, rgba(28, 26, 23, 0) 42%), linear-gradient(90deg, rgba(28, 26, 23, .45), rgba(28, 26, 23, 0) 22%, rgba(28, 26, 23, 0) 78%, rgba(28, 26, 23, .45)); }
