@@ -185,3 +185,26 @@ assert.equal((await call("answer",{day:today,version:4,answer:"ball screw"},exac
 assert.equal((await call("developer/logout",{}))[0],200);
 assert.equal((await call("editor"))[0],403);
 console.log("Passed five-round gameplay, Phillips aliases, legacy decks, duplicate submissions, isolated replays, bulk input, live bank updates, confirmed spelling suggestions, dated drafts and publication, access control and sign-out.");
+
+// Leaderboard settings: developer-only, typed confirmations, and per-entry, per-date, and full removal.
+const anonymous=new Map<string,string>();
+assert.equal((await call("leaderboard/admin?day="+today,undefined,anonymous))[0],403);
+assert.equal((await call("leaderboard/admin/nuke",{confirm:"NUKE EVERYTHING"},anonymous))[0],403);
+const addPlayer=sqlite.prepare("INSERT INTO players(id,name,name_key,created_at,renamed_at) VALUES(?,?,?,1,NULL)");
+const addScore=sqlite.prepare("INSERT INTO scores(player_id,day,score,created_at) VALUES(?,?,?,1)");
+addPlayer.run("p-ada","Ada","ada");addPlayer.run("p-bolt","Bolt","bolt");
+addScore.run("p-ada",today,90);addScore.run("p-bolt",today,70);addScore.run("p-ada",tomorrow,40);
+assert.equal((await call("developer/login",{passcode:env.PIT_DEVELOPER_PASSCODE}))[0],200);
+const shown=(await call("leaderboard/admin?day="+today))[1];
+assert.deepEqual(shown.entries.map((e: any)=>e.name),["Ada","Bolt"]);
+assert.equal(shown.totalScores,3);assert.equal(shown.totalPlayers,2);
+assert.equal((await call("leaderboard/admin/clear-day",{day:today,confirm:tomorrow}))[0],400,"Clearing a date needs that exact date typed.");
+assert.equal((await call("leaderboard/admin/nuke",{confirm:"nuke everything"}))[0],400,"Nuking needs the exact phrase.");
+assert.equal((await call("leaderboard/admin/remove",{day:today,nameKey:"bolt"}))[1].entries.length,1);
+assert.equal((await call("leaderboard/admin/remove",{day:today,nameKey:"bolt"}))[0],404);
+assert.equal((await call("leaderboard/admin/clear-day",{day:today,confirm:today}))[1].removed,1);
+assert.equal(sqlite.prepare("select count(*) n from scores where day=?").get(tomorrow).n,1,"Other dates survive a single-day clear.");
+const nuked=(await call("leaderboard/admin/nuke",{confirm:"NUKE EVERYTHING"}))[1];
+assert.deepEqual([nuked.scores,nuked.players],[1,2]);
+assert.equal(sqlite.prepare("select count(*) n from scores").get().n,0);
+assert.equal(sqlite.prepare("select count(*) n from players").get().n,0);

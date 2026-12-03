@@ -3,7 +3,7 @@ import { matchAnswer } from "./match-answer.ts";
 import { starter, seed } from "./seed.ts";
 import { expandAnswers } from "./expanded-answers.ts";
 import { authorized, cookieValue, cookie, signIn, signOut } from "./developer.ts";
-import { PitError, boardFor, claimName, playerToken, profileOf } from "./leaderboard.ts";
+import { PitError, adminBoard, boardFor, claimName, clearDay, clearEverything, playerToken, profileOf, removeScore } from "./leaderboard.ts";
 import type { PitEnv, Question, Result, RunRow } from "./types.ts";
 
 // Rows and request bodies come from D1 and the browser as untyped JSON; each handler checks the fields it uses.
@@ -81,7 +81,7 @@ async function leaderboardApi(req: Request, db: D1Database, endpoint: string, bo
   const token = playerToken(cookieValue(req, "pit_player")), now = Date.now();
   const addr = req.headers.get("cf-connecting-ip") || "local";
   if (endpoint === "me" && req.method === "GET") return json(await profileOf(db, token, now));
-  if (endpoint === "leaderboard" && req.method === "GET") return json(await boardFor(db, token, url.searchParams.get("scope") === "all" ? "all" : "today", today));
+  if (endpoint === "leaderboard" && req.method === "GET") return json(await boardFor(db, token, today));
   if (endpoint === "name" && req.method === "POST") {
     if (!token) return fail("Start a match first, then choose a name.", 409);
     await claimName(db, token, body.name, addr, now);
@@ -95,7 +95,32 @@ async function leaderboardApi(req: Request, db: D1Database, endpoint: string, bo
     if (!(await profileOf(db, token, now)).name) await claimName(db, token, body.name, addr, now);
     // One official score per player per day. A second post is ignored, so the first score stands.
     await db.prepare("INSERT OR IGNORE INTO scores(player_id,day,score,created_at) VALUES(?,?,?,?)").bind(token, today, state(run).total, now).run();
-    return json({ board: await boardFor(db, token, "today", today) });
+    return json({ board: await boardFor(db, token, today) });
+  }
+  return null;
+}
+
+// Developer-only leaderboard maintenance. Every destructive action needs a typed confirmation the server checks too.
+const NUKE_PHRASE = "NUKE EVERYTHING";
+async function leaderboardAdminApi(req: Request, db: D1Database, endpoint: string, body: Json, url: URL, today: string): Promise<Response | null> {
+  if (endpoint === "leaderboard/admin" && req.method === "GET") {
+    const day = url.searchParams.get("day") || today;
+    if (!dateOK(day)) return fail("Choose a valid date.", 400);
+    return json(await adminBoard(db, day));
+  }
+  if (endpoint === "leaderboard/admin/remove" && req.method === "POST") {
+    if (!dateOK(body.day) || typeof body.nameKey !== "string") return fail("Choose a valid entry.", 400);
+    if (!await removeScore(db, body.day, body.nameKey)) return fail("That entry is already gone.", 404);
+    return json(await adminBoard(db, body.day));
+  }
+  if (endpoint === "leaderboard/admin/clear-day" && req.method === "POST") {
+    if (!dateOK(body.day) || body.confirm !== body.day) return fail("Type the date exactly to confirm.", 400);
+    const removed = await clearDay(db, body.day);
+    return json({ removed, ...await adminBoard(db, body.day) });
+  }
+  if (endpoint === "leaderboard/admin/nuke" && req.method === "POST") {
+    if (body.confirm !== NUKE_PHRASE) return fail("Type " + NUKE_PHRASE + " exactly to confirm.", 400);
+    return json({ ...await clearEverything(db), ...await adminBoard(db, today) });
   }
   return null;
 }
@@ -158,6 +183,10 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
       return json({ revision: revision + 1, published: publish });
     }
     return fail("Unknown form action.", 405);
+  }
+  if (endpoint.startsWith("leaderboard/admin")) {
+    if (!await authorized(req, db)) return fail("Enter the developer passcode to manage the leaderboards.", 403);
+    return await leaderboardAdminApi(req, db, endpoint, body, url, today) ?? fail("Unknown leaderboard action.", 404);
   }
   try {
     const leaderboard = await leaderboardApi(req, db, endpoint, body, url, today);

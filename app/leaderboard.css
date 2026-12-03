@@ -7,13 +7,6 @@
   border: 1px solid var(--ps-line);
   color: var(--ps-copy);
 }
-.leaderboardHead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
 .leaderboard h2 {
   display: flex;
   align-items: center;
@@ -22,16 +15,6 @@
   font-size: 18px;
   color: var(--ps-copy);
 }
-.boardToggle { display: inline-flex; border: 1px solid var(--ps-line); }
-.boardToggle button {
-  padding: 8px 14px;
-  border: 0;
-  background: transparent;
-  color: var(--ps-muted);
-  font: 500 14px var(--ps-font);
-  cursor: pointer;
-}
-.boardToggle button[aria-pressed="true"] { background: var(--ps-panel-raised); color: var(--ps-ink); }
 .boardNote { margin: 10px 0 0; color: var(--ps-muted); font-size: 14px; }
 .boardRows { list-style: none; margin: 12px 0 0; padding: 0; }
 .boardRows li {
@@ -62,3 +45,19 @@
 }
 .postBox .guessBox { margin-bottom: 12px; }
 .postBox .actions { margin-top: 0; }
+
+/* Developer desk: leaderboard settings. */
+.leaderboardAdmin { margin: var(--ps-space-4) 0 0; }
+.leaderboardAdmin .adminBody { display: flex; flex-direction: column; gap: var(--ps-space-4); padding: var(--ps-space-5); }
+.leaderboardAdmin h2 { margin: 0; font-size: 18px; color: var(--ps-ink); }
+.leaderboardAdmin h3 { margin: 0; font-size: 16px; color: var(--ps-ink); }
+.adminRows { list-style: none; margin: 0; padding: 0; }
+.adminRows li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 9px 4px; border-top: 1px solid var(--ps-line); font-size: 15px; }
+.adminConfirm { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--ps-bad-text); font-size: 14px; }
+.adminDanger { display: flex; flex-direction: column; gap: var(--ps-space-3); padding: var(--ps-space-4); border: 1px solid var(--ps-bad-text); border-radius: var(--ps-radius-card); }
+.adminDanger .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.adminCheck { flex-direction: row !important; align-items: center; gap: 8px !important; color: var(--ps-ink) !important; }
+.adminCheck input { width: auto !important; }
+.dangerBtn { min-height: 40px; padding: 8px 16px; background: var(--ps-panel); border: 1px solid var(--ps-bad-text); border-radius: var(--ps-radius-control); color: var(--ps-bad-text); font: 500 14px var(--ps-font); cursor: pointer; align-self: flex-start; }
+.dangerBtn:hover:not(:disabled) { background: var(--ps-bad-text); color: var(--ps-panel); }
+.dangerBtn:disabled { opacity: .45; cursor: not-allowed; }
