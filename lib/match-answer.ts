@@ -7,19 +7,25 @@ function phraseDistance(inputWords: string[], spelling: string): number {
   const remaining = inputWords.filter(word => !["a", "an", "the"].includes(word));
   const termWords = orderedWords(spelling).split(" ");
   const extras = remaining.length - termWords.length;
-  if (extras < 1 || extras > (termWords.length >= 3 ? 3 : 2)) return Infinity;
+  if (extras < 0 || extras > (termWords.length >= 3 ? 3 : 2)) return Infinity;
   if (termWords.length === 1 && termWords[0].length < 6) return Infinity;
-  let typo = 0;
+  let typo = 0, abbreviated = 0;
   for (const word of termWords) {
     let index = remaining.indexOf(word);
     if (index < 0 && !typo && word.length >= 4) {
       index = remaining.findIndex(candidate => distance(candidate, word, 1) === 1);
       if (index >= 0) typo = 1;
     }
+    // "auto path" for "Autonomous Path": a shortened word in a multi-word answer.
+    if (index < 0 && termWords.length >= 2 && word.length > 4) {
+      index = remaining.findIndex(candidate => candidate.length >= 4 && word.startsWith(candidate));
+      if (index >= 0) abbreviated = 1;
+    }
     if (index < 0) return Infinity;
     remaining.splice(index, 1);
   }
-  return 2 + extras / termWords.length + typo * 0.5;
+  if (extras < 1 && !abbreviated) return Infinity;
+  return 2 + Math.max(extras, 0) / termWords.length + typo * 0.5 + abbreviated * 0.5;
 }
 
 // Banded edit distance, including an adjacent letter swap as one edit.

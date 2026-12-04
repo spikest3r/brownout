@@ -246,11 +246,11 @@ button[aria-busy="true"]::before {
 .circuitPlay, .circuitPractice { min-height: 48px; padding: 12px 20px; }
 
 /* Logo: the battery mark beside the stencil wordmark. */
-.titleMark { display: flex; align-items: center; gap: 14px; margin: 0 0 var(--ps-space-5); color: var(--ps-ink); }
+.titleMark { display: flex; align-items: center; gap: 14px; margin: 0 0 var(--ps-space-5); padding-top: 10px; color: var(--ps-ink); }
 .titleMarkBot { flex: none; display: block; width: auto; height: 88px; image-rendering: auto; user-select: none; }
 .titleMarkName { color: var(--ps-ink); font: 700 clamp(56px, 6vw, 80px)/.9 var(--ps-stencil); letter-spacing: .01em; white-space: nowrap; }
 .titleMarkCompact { margin: 0; gap: 10px; }
-.titleMarkCompact .titleMarkBot { height: 34px; }
+.titleMarkCompact .titleMarkBot { height: 34px; position: relative; top: 3px; }
 .titleMarkCompact .titleMarkName { font-size: 24px; letter-spacing: .02em; }
 .homeVenue .scoreBrand { padding-left: 16px; }
 
@@ -270,6 +270,11 @@ button[aria-busy="true"]::before {
 .sponsorRow > span { color: var(--ps-faint); }
 .sponsorRow img { height: 24px; width: auto; filter: grayscale(1); opacity: .8; transition: opacity 150ms var(--ps-ease); }
 .sponsorRow a:hover img { opacity: 1; }
+
+.footLinks { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ps-space-4) var(--ps-space-5); }
+.footLink { display: inline-flex; align-items: center; gap: var(--ps-space-2); color: var(--ps-faint); text-decoration: none; transition: color 150ms var(--ps-ease); }
+.footLink:hover, .footLink:focus-visible { color: var(--ps-ink); }
+.footLink:focus-visible { outline: 2px solid var(--ps-accent); outline-offset: 3px; border-radius: var(--ps-radius-tag); }
 
 /* Inner pages sit over the dimmed Einstein painting, with the sheet on paper. */
 .innerScreen { min-height: 560px; padding: var(--ps-space-6) var(--ps-space-4); justify-content: center; background: var(--ps-field); }
