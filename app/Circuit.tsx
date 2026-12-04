@@ -14,14 +14,7 @@ const format = (value: number) => Math.round(value).toLocaleString("en-US");
 export function TitleMark({compact = false}: {compact?: boolean}) {
   const Tag = compact ? "span" : "h1";
   return <Tag className={"titleMark" + (compact ? " titleMarkCompact" : "")} aria-label="Brownout">
-    <svg className="titleMarkBot" viewBox="0 0 64 64" role="img" aria-hidden="true" shapeRendering="crispEdges">
-      <path fill="currentColor" d="M17 5h29v5h6v33h-6v5H17v-5h-6V10h6z"/>
-      <path className="botFace" d="M18 12h27v5h5v23h-5v5H18v-5h-5V17h5z"/>
-      <path fill="currentColor" d="M21 17h7v9h-7zm16 0h7v9h-7z"/>
-      <path fill="currentColor" d="M7 44h49v5h4v10h-4v3H7v-3H3V49h4z"/>
-      <path className="botFace" d="M8 47h46v5H8z"/>
-      <path fill="currentColor" d="M25 54h4v3h-4zm7 0h4v3h-4z"/>
-    </svg>
+    <img className="titleMarkBot" src="/brand/battery.png" alt="" aria-hidden="true" draggable={false}/>
     <span className="titleMarkName" aria-hidden="true">Brownout</span>
   </Tag>;
 }

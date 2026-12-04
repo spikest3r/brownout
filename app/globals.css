@@ -245,13 +245,12 @@ button[aria-busy="true"]::before {
 .coverButtons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .circuitPlay, .circuitPractice { min-height: 48px; padding: 12px 20px; }
 
-/* Logo: the robot in ink, the stencil wordmark. */
+/* Logo: the battery mark beside the stencil wordmark. */
 .titleMark { display: flex; align-items: center; gap: 14px; margin: 0 0 var(--ps-space-5); color: var(--ps-ink); }
-.titleMarkBot { flex: none; display: block; width: 56px; height: auto; overflow: visible; }
-.titleMarkBot .botFace { fill: var(--ps-panel); }
+.titleMarkBot { flex: none; display: block; width: auto; height: 88px; image-rendering: auto; user-select: none; }
 .titleMarkName { color: var(--ps-ink); font: 700 clamp(56px, 6vw, 80px)/.9 var(--ps-stencil); letter-spacing: .01em; white-space: nowrap; }
 .titleMarkCompact { margin: 0; gap: 10px; }
-.titleMarkCompact .titleMarkBot { width: 26px; }
+.titleMarkCompact .titleMarkBot { height: 34px; }
 .titleMarkCompact .titleMarkName { font-size: 24px; letter-spacing: .02em; }
 .homeVenue .scoreBrand { padding-left: 16px; }
 
@@ -301,7 +300,6 @@ button[aria-busy="true"]::before {
 .playingVenue .menuKey, .playingVenue .audioKey { width: 40px; height: 40px; align-self: center; border: 1px solid var(--ps-ink); border-radius: var(--ps-radius-control); background: var(--ps-panel); }
 .playingVenue .menuKey:hover, .playingVenue .audioKey:hover { background: var(--ps-panel-raised); }
 .playingVenue .scoreBrand { padding: 0 var(--ps-space-2); color: var(--ps-panel); }
-.playingVenue .scoreBrand .titleMarkBot { color: var(--ps-accent); }
 .playingVenue .scoreBrand .titleMarkName { color: var(--ps-panel); }
 .playingVenue .matchDate { border: 0; padding: 6px 12px; border-radius: var(--ps-radius-control); background: var(--ps-panel); }
 .playingVenue .matchDate span { color: var(--ps-muted); }

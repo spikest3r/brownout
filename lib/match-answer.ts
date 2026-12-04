@@ -7,7 +7,7 @@ function phraseDistance(inputWords: string[], spelling: string): number {
   const remaining = inputWords.filter(word => !["a", "an", "the"].includes(word));
   const termWords = orderedWords(spelling).split(" ");
   const extras = remaining.length - termWords.length;
-  if (extras < 1 || extras > (termWords.length >= 3 ? 2 : 1)) return Infinity;
+  if (extras < 1 || extras > (termWords.length >= 3 ? 3 : 2)) return Infinity;
   if (termWords.length === 1 && termWords[0].length < 6) return Infinity;
   let typo = 0;
   for (const word of termWords) {
@@ -68,7 +68,7 @@ export function matchAnswer(answers: Answer[], input: unknown): MatchResult {
     for (const spelling of [answer.name, ...answer.aliases]) {
       const term = normalize(spelling), length = Math.min(term.length, guess.length);
       if (length < 3 || (term.match(/\d+/g)?.join("/") || "") !== numbers) continue;
-      const limit = length >= 8 ? 3 : length >= 5 ? 2 : 1;
+      const limit = length >= 6 ? 3 : length >= 4 ? 2 : 1;
       const reordered = words.includes(" ") && words === orderedWords(spelling);
       const edits = reordered ? 1 : distance(guess, term, limit);
       if (edits <= limit) closest = Math.min(closest, edits);
