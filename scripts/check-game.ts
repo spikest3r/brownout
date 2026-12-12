@@ -109,6 +109,16 @@ assert.equal((await call("editor/save",{...scheduled,revision:1,publish:true}))[
 assert.equal((await call("editor/save",{...scheduled,revision:1}))[0],409);
 assert.equal((await call("start",{day:tomorrow}))[0],400);
 assert.equal((await call("editor/save",{day:today,slot:0,draft:seed[0],revision:0,publish:true}))[0],200);
+{
+  // Public callers get prompts only; answers need the passcode in the Authorization header or a desk session.
+  const questions=async(query="",headers: Record<string,string>={}): Promise<[number,any]>=>{const r=await api(new Request("https://example.invalid/api/questions"+query,{headers}),env);return [r.status,await r.json()];};
+  const [status,body]=await questions();assert.equal(status,200);assert.equal(body.day,today);assert.equal(body.count,5);assert.equal(body.questions.length,5);assert.equal(body.questions[0].prompt,seed[0].prompt);assert.deepEqual(Object.keys(body.questions[0]).sort(),["category","prompt","slot"]);const text=JSON.stringify(body);assert(!text.includes("answers")&&!text.includes("aliases")&&!text.includes("Phillips"));
+  const [okStatus,full]=await questions("",{authorization:"Bearer "+env.PIT_DEVELOPER_PASSCODE});assert.equal(okStatus,200);assert.equal(full.questions.length,5);assert(full.questions.every((q: any)=>Array.isArray(q.answers)&&q.answers.length>0));assert(full.questions[0].answers.some((a: any)=>a.name.includes("Phillips")));
+  assert.equal((await questions("",{authorization:"Bearer wrong"}))[0],403);
+  assert.equal((await questions("",{authorization:"Basic "+env.PIT_DEVELOPER_PASSCODE}))[0],400);
+  assert.equal((await questions("?passcode="+env.PIT_DEVELOPER_PASSCODE))[0],400);
+  const [,session]=await call("questions");assert(session.questions.every((q: any)=>Array.isArray(q.answers)),"A signed-in desk session also sees answers.");
+}
 const [,start]=await call("start",{day:today});assert.equal(start.count,5);assert(!JSON.stringify(start).includes("Phillips"));
 assert.equal((await call("answer",{day:today,version:0,answer:"banana"}))[0],422);
 // A bank edit reaches a previously opened round, including attempts made before this deployment.

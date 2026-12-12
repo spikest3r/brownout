@@ -2,7 +2,7 @@ import { REPLAY_ENABLED, TIERS, CATEGORIES, dayOf, validateBank } from "./game.t
 import { matchAnswer } from "./match-answer.ts";
 import { starter, seed } from "./seed.ts";
 import { expandAnswers } from "./expanded-answers.ts";
-import { authorized, cookieValue, cookie, signIn, signOut } from "./developer.ts";
+import { authorized, checkPasscode, cookieValue, cookie, signIn, signOut } from "./developer.ts";
 import { PitError, adminBoard, boardFor, claimName, clearDay, clearEverything, playerToken, profileOf, removeScore } from "./leaderboard.ts";
 import type { PitEnv, Question, Result, RunRow } from "./types.ts";
 
@@ -139,6 +139,29 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
   if (req.method === "POST" && req.headers.has("origin") && req.headers.get("origin") !== url.origin) return fail("Invalid request origin.", 403);
   if (endpoint === "today" && req.method === "GET") return json({ day: today });
   if (!db) return fail("The game database is temporarily unavailable.", 503);
+  // Public: today's prompts and categories. Answer banks are added only for a developer, proven by
+  // "Authorization: Bearer <passcode>" or a signed-in desk session. Never accept the passcode in the URL.
+  if (endpoint === "questions" && req.method === "GET") {
+    if (["passcode", "key", "token"].some(k => url.searchParams.has(k))) return fail("Send the passcode in the Authorization header, not the URL.", 400);
+    const auth = req.headers.get("authorization");
+    let withAnswers: boolean;
+    if (auth) {
+      const bearer = /^Bearer (.+)$/.exec(auth);
+      if (!bearer) return fail("Use Authorization: Bearer <passcode>.", 400);
+      const check = await checkPasscode(req, env, bearer[1]);
+      if (check.error) return fail(check.error, check.status);
+      withAnswers = true;
+    } else withAnswers = await authorized(req, db);
+    const deck = await deckFor(db, today);
+    return json({
+      day: today,
+      count: deck.length,
+      questions: deck.map((q, slot) => ({
+        slot, prompt: q.prompt, category: q.category,
+        ...(withAnswers ? { answers: q.answersExplicit ? q.answers : expandAnswers(q).answers } : {})
+      }))
+    });
+  }
   let body: Json = {};
   if (req.method === "POST") {
     try { body = await bodyOf(req); } catch { return fail("Check the submitted form.", 400); }
