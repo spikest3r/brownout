@@ -13,6 +13,7 @@ export const TIERS: Tier[] = [
 
 export const CATEGORIES: string[] = ["Toolbox","Mechanisms","Electronics","Software","Game history","Fabrication","Pit crew","FIRST","Teams","Awards","Geography"];
 
+export const MAX_ANSWERS = 1000;
 export const normalize = (s: unknown): string =>
   String(s ?? "").normalize("NFKD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 
@@ -27,7 +28,7 @@ export function dayOf(date: Date = new Date()): string {
 export function validateBank(q: any): Question {
   if(!q||typeof q.prompt!=="string"||q.prompt.trim().length<6||q.prompt.length>240)throw Error("Use a prompt between 6 and 240 characters.");
   if(!CATEGORIES.includes(q.category))throw Error("Choose a category.");
-  if(!Array.isArray(q.answers)||q.answers.length<1||q.answers.length>250)throw Error("Include 1–250 accepted answers.");
+  if(!Array.isArray(q.answers)||q.answers.length<1||q.answers.length>MAX_ANSWERS)throw Error("Include 1–"+MAX_ANSWERS+" accepted answers.");
   const seen = new Set<string>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- external JSON, narrowed field by field below
   const answers: Answer[] = q.answers.map((a: any) => {

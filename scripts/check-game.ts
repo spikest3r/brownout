@@ -38,7 +38,48 @@ assert.equal(new Set(seed.map(q=>q.prompt)).size,seed.length);
 assert(seed.every(q=>q.answers.length>=10&&q.answers.length<=250));
 const cycle=Array.from({length:seed.length},(_,n)=>starter(new Date(Date.parse("2026-11-21")+Math.floor(n/5)*86400000).toISOString().slice(0,10))[n%5].prompt);
 assert.equal(new Set(cycle).size,seed.length,"A full rotation should visit each question once before repeating.");
-for(const q of seed)validateBank(expandAnswers(q));
+// Include every wording in the audit, including ones that only gained aliases
+// because the valid answers are a fixed roster, not an open category.
+let answerCount = 0, spellingCount = 0, largeBanks = 0;
+for (const q of seed) {
+  const expanded = expandAnswers(q);
+  validateBank(expanded);
+  assert.deepEqual(expandAnswers(expanded), expanded, q.prompt);
+  assert.equal(expandAnswers({ ...q, answersExplicit: true }).answers, q.answers);
+  const count = expanded.answers.reduce((n, a) => n + 1 + a.aliases.length, 0);
+  assert(count > q.answers.reduce((n, a) => n + 1 + a.aliases.length, 0), q.prompt);
+  for (const [i, a] of q.answers.entries()) {
+    assert.equal(expanded.answers[i].name, a.name);
+    assert.equal(expanded.answers[i].tier, a.tier);
+  }
+  answerCount += expanded.answers.length;
+  spellingCount += count;
+  if (expanded.answers.length >= 500) largeBanks++;
+}
+console.log("Brownout coverage", { prompts: seed.length, answerCount, spellingCount, largeBanks });
+const accepts = (prompt: string, guess: string) => {
+  const question = seed.find(q => q.prompt === prompt);
+  assert(question, prompt);
+  return matchAnswer(expandAnswers(question).answers, guess, true).answer;
+};
+for (const [prompt, guess] of [
+  ["Name a drill bit or driver bit you could use in a robotics workshop.","T30 bit"], ["Name a type of bearing.","the 608ZZ"],
+  ["Name a type of 3D printer filament.","PLA-CF"], ["Name a type of gear.","helical"], ["Name a common CAD sketch constraint.","tangent constraint"],
+  ["Name a common part in a robot drivetrain.","swerve modules"], ["Name a type of robot wheel.","mechanum"], ["Name a kind of motor used in robotics.","Kraken X60"],
+  ["Name a motor technology a team could choose for a mechanism.","REV NEO 550"], ["Name a pre-match robot check.","check the battery"], ["Name a quick inspection before an FRC match.","checking bumpers"],
+  ["Name an FRC game from 2015 through 2026.","FIRST Steamworks"], ["Name a FIRST Tech Challenge game from 2015–16 through 2024–25.","FTC Rover Ruckus"], ["Name a FIRST LEGO League Challenge season title.","Food Factor"],
+  ["Name a team number connected to a 2026 Championship FIRST Leadership Award recipient.","FRC Team 10553"], ["Name a team number on the 2026 Einstein winning or finalist alliances, or the Impact Award slate.","Robo Vikes"], ["Name a fastener a robot team might stock.","M4x20 bolt"],
+  ["Name a tool a pit crew might keep in its toolbox.","10mm socket"], ["Name an item a pit crew should pack for competition.","spare motor controllers"], ["Name a place represented by an FRC district in 2026.","Oregon"],
+  ["Name something a team might tune on a shooter.","feedforward"], ["Name a process for joining two pieces of metal.","using TIG"], ["Name a hand tool used to assemble a robot.","an Allen wrench"],
+]) assert(accepts(prompt, guess), guess);
+for (const [prompt, guess] of [
+  ["Name a FIRST Tech Challenge game from 2015–16 through 2024–25.","Decode"], ["Name a FIRST LEGO League Challenge season from 2015–16 through 2024–25.","Unequaled"], ["Name an FRC game from 2015 through 2026.","Aerial Assist"], ["Name an FTC game from 2015 through 2026.","Submerged"],
+  ["Name an FRC game from 2015 through 2026.","2024 Reefscape"], ["Name a team number on the 2026 Einstein winning or finalist alliances, or the Impact Award slate.","Team 254"], ["Name a team number connected to a 2026 Championship FIRST Leadership Award recipient.","Team 10554"],
+  ["Name an official 2026 FRC district or district region.","FIRST New York"], ["Name a type of bearing.","bearing"], ["Name a type of bearing.","banana bearing"],
+  ["Name a part in a robot electrical system.","pizza"], ["Name a type of gear.","not a gear"], ["Name something a team might tune on a shooter.","washer"], ["Name something a team might crimp onto a wire.","HDMI"]
+]) assert.equal(accepts(prompt, guess), undefined, guess);
+assert.equal(accepts("Name a type of bearing.", "ball bearings")?.tier, 0);
+assert.equal(accepts("Name a type of bearing.", "a jewel bearing")?.tier, 4);
 const broad=seed.slice(5,10);
 for(const q of broad){
   const expanded=expandAnswers(q);

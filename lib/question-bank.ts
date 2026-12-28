@@ -74,6 +74,9 @@ const families: [string, string[], string][] = [
 ["Mechanisms",["Name a mechanical design tradeoff a team might consider.","Name a performance variable when selecting a robot mechanism.","Name a property an engineer balances during robot design."],"Weight;Speed;Torque;Cost;Reliability;Efficiency;Backlash;Packaging;Serviceability;Precision;Strength;Stiffness;Power draw;Complexity;Safety"],
 ];
 
+export const familyOf = new Map(families.flatMap(([, prompts]) =>
+  prompts.map(prompt => [prompt, prompts[0]] as const)));
+
 export const questionBank=[0,1,2].flatMap(variant=>families.map(([category,prompts,names])=>({
   category,
   prompt:prompts[variant],

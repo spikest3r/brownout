@@ -1,4 +1,4 @@
-import { REPLAY_ENABLED, TIERS, CATEGORIES, dayOf, validateBank } from "./game.ts";
+import { REPLAY_ENABLED, TIERS, CATEGORIES, MAX_ANSWERS, dayOf, validateBank } from "./game.ts";
 import { matchAnswer } from "./match-answer.ts";
 import { starter, seed } from "./seed.ts";
 import { expandAnswers } from "./expanded-answers.ts";
@@ -170,7 +170,7 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
         if (publish) draft = { ...validateBank(body.draft), answersExplicit: true };
         else {
           const q = body.draft;
-          if (!q || typeof q.prompt !== "string" || q.prompt.length > 240 || !CATEGORIES.includes(q.category) || !Array.isArray(q.answers) || q.answers.length > 250 || q.answers.some((a: Json) => !a || typeof a.name !== "string" || a.name.length > 100 || !Array.isArray(a.aliases) || a.aliases.some((s: unknown) => typeof s !== "string" || s.length > 100) || a.aliases.length > 30 || !Number.isInteger(a.tier) || a.tier < 0 || a.tier > 4)) throw Error("Check the answer names, aliases, and tiers.");
+          if (!q || typeof q.prompt !== "string" || q.prompt.length > 240 || !CATEGORIES.includes(q.category) || !Array.isArray(q.answers) || q.answers.length > MAX_ANSWERS || q.answers.some((a: Json) => !a || typeof a.name !== "string" || a.name.length > 100 || !Array.isArray(a.aliases) || a.aliases.some((s: unknown) => typeof s !== "string" || s.length > 100) || a.aliases.length > 30 || !Number.isInteger(a.tier) || a.tier < 0 || a.tier > 4)) throw Error("Check the answer names, aliases, and tiers.");
           draft = { prompt: q.prompt, category: q.category, answers: q.answers, answersExplicit: true };
         }
       } catch (e) { return fail((e as Error).message, 400); }
@@ -237,7 +237,7 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
     if (typeof body.prompt !== "string") return fail("This question changed. Reopen the match to see the updated prompt.", 409);
     return json({ state: state(row), promptChanged: true });
   }
-  const { answer, suggestions } = body.pass === true ? {} : matchAnswer(q.answersExplicit ? q.answers : expandAnswers(q).answers, body.answer);
+  const { answer, suggestions } = body.pass === true ? {} : matchAnswer(expandAnswers(q).answers, body.answer, !q.answersExplicit);
   if (suggestions) return json({ suggestions });
   if (!answer && body.pass !== true) return fail("That answer isn’t in this question’s bank. Try another answer or pass.", 422);
   results.push({ prompt: q.prompt, category: q.category, name: answer?.name ?? "Passed", tier: answer?.tier ?? -1, points: answer ? TIERS[answer.tier].points : 0 });

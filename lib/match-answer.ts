@@ -56,12 +56,41 @@ export interface MatchResult {
   suggestions?: string[];
 }
 
-export function matchAnswer(answers: Answer[], input: unknown): MatchResult {
+// Only compare whole responses. Never remove arbitrary words, guess a team number,
+// or turn a typo suggestion into an automatic score.
+function spokenForms(input: string) {
+  const forms = new Set<string>();
+  const cleaned = input.trim().toLowerCase()
+    .replace(/^(?:i(?:'d| would) (?:say|use|pick)|my answer is|using|use)\s+/, "")
+    .replace(/^(?:a|an|the)\s+/, "");
+  const word = normalize(cleaned);
+  if (!word || /^\d+$/.test(word)) return forms;
+  forms.add(word);
+  if (/[^s]s$/.test(word) && word.length > 3 && !/(?:us|is|ics|ous)$/.test(word)) {
+    forms.add(word.slice(0, -1));
+    if (/(?:ches|shes|xes|sses)$/.test(word)) forms.add(word.slice(0, -2));
+    if (/ies$/.test(word)) forms.add(word.slice(0, -3) + "y");
+  } else if (word.length >= 3 && /[a-z]$/.test(word)) {
+    forms.add(word + "s");
+    if (word.endsWith("y")) forms.add(word.slice(0, -1) + "ies");
+  }
+  return forms;
+}
+
+export function matchAnswer(answers: Answer[], input: unknown, conversational = false): MatchResult {
   if (typeof input !== "string" || input.length > 120) return {};
   const guess = normalize(input);
   if (!guess) return {};
-  const exact = answers.find(a => [a.name, ...a.aliases].some(s => normalize(s) === guess));
-  if (exact) return { answer: exact };
+  const forms = conversational ? spokenForms(input) : new Set<string>();
+  const alternatives = new Set<Answer>();
+  for (const answer of answers) {
+    for (const spelling of [answer.name, ...answer.aliases]) {
+      const term = normalize(spelling);
+      if (term === guess) return { answer };
+      if (forms.has(term)) alternatives.add(answer);
+    }
+  }
+  if (alternatives.size === 1) return { answer: [...alternatives][0] };
   if (guess.length < 3 || /^\d+$/.test(guess)) return {};
 
   const words = orderedWords(input);
