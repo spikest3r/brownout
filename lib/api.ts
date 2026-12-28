@@ -237,7 +237,7 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
     if (typeof body.prompt !== "string") return fail("This question changed. Reopen the match to see the updated prompt.", 409);
     return json({ state: state(row), promptChanged: true });
   }
-  const { answer, suggestions } = body.pass === true ? {} : matchAnswer(expandAnswers(q).answers, body.answer, !q.answersExplicit);
+  const { answer, suggestions } = body.pass === true ? {} : matchAnswer(expandAnswers(q).answers, body.answer, true);
   if (suggestions) return json({ suggestions });
   if (!answer && body.pass !== true) return fail("That answer isn’t in this question’s bank. Try another answer or pass.", 422);
   results.push({ prompt: q.prompt, category: q.category, name: answer?.name ?? "Passed", tier: answer?.tier ?? -1, points: answer ? TIERS[answer.tier].points : 0 });

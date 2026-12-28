@@ -80,6 +80,35 @@ for (const [prompt, guess] of [
 ]) assert.equal(accepts(prompt, guess), undefined, guess);
 assert.equal(accepts("Name a type of bearing.", "ball bearings")?.tier, 0);
 assert.equal(accepts("Name a type of bearing.", "a jewel bearing")?.tier, 4);
+
+// Compare both directions across all current scrimmage prompts, including an
+// outreach bank where the full phrase belongs to an alias of another name.
+const activityPrompts = seed.filter(q => expandAnswers(q).answers.some(a =>
+  [a.name, ...a.aliases].some(s => /^(hosting a )?scrimmage$/i.test(s))));
+assert(activityPrompts.length >= 6);
+for (const q of activityPrompts) {
+  const expected = accepts(q.prompt, "hosting a scrimmage");
+  assert(expected, q.prompt);
+  for (const guess of ["scrimmage","a scrimmage","host a scrimmage","organising the scrimmage","running scrimmages","I'd say a scrimmage"]) {
+    assert.deepEqual(accepts(q.prompt, guess), expected, q.prompt + " " + guess);
+  }
+}
+const activities = [
+  { name: "Mentoring an FLL team", tier: 2, aliases: [] },
+  { name: "Starting an FLL team", tier: 3, aliases: [] },
+  { name: "Wear a face shield", tier: 1, aliases: [] },
+  { name: "Inspect damaged tools", tier: 1, aliases: [] },
+  { name: "Tournament", tier: 0, aliases: [] },
+];
+for (const [index, guess] of ["mentor an FLL team","founding an FLL team","face shield","damaged tools","host a tournament"].entries()) {
+  assert.equal(matchAnswer(activities,guess,true).answer,activities[index],guess);
+}
+assert.deepEqual(matchAnswer(activities,"FLL team",true).suggestions, activities.slice(0,2).map(a=>a.name));
+assert.equal(matchAnswer([...activities,{name:"FLL team", tier:4, aliases:[]}],"FLL team",true).answer?.tier,4);
+for (const guess of ["team", "tools", "not wearing a face shield", "hosting a face shield", "a tournament winner"]) {
+  assert(!matchAnswer(activities,guess,true).answer,guess);
+}
+assert.equal(accepts("Name a type of bearing.","hosting a jewel bearing"),undefined);
 const broad=seed.slice(5,10);
 for(const q of broad){
   const expanded=expandAnswers(q);
