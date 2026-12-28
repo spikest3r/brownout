@@ -1,3 +1,5 @@
+import { approvedFor, logRejection, playable, reviewApi } from "./reviews.ts";
+import { practice } from "./practice.ts";
 import { REPLAY_ENABLED, TIERS, CATEGORIES, MAX_ANSWERS, dayOf, validateBank } from "./game.ts";
 import { matchAnswer } from "./match-answer.ts";
 import { starter, seed } from "./seed.ts";
@@ -39,7 +41,7 @@ function state(row: RunRow): ScoredState {
   // Keep them private while any round remains playable.
   const visibleResults = q ? results : results.map((result, i) => ({
     ...result,
-    answers: deck[i].answersExplicit ? deck[i].answers : expandAnswers(deck[i]).answers
+    answers: playable(deck[i])
   }));
   return {
     day: row.day,
@@ -149,6 +151,17 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
   }
   if (endpoint === "developer/logout" && req.method === "POST") return json({ ok: true }, 200, { "set-cookie": await signOut(req, db) });
   if (endpoint === "access" && req.method === "GET") return json({ editor: await authorized(req, db), day: today });
+  if (endpoint === "editor/reviews") {
+    if (!await authorized(req, db)) return fail("Unlock the developer desk to review answers.", 403);
+    return reviewApi(db, req.method, url, body);
+  }
+  if (endpoint === "practice" && req.method === "POST") {
+    const answers = playable(practice,await approvedFor(db,practice.prompt));
+    if (body.pass === true) return json({answers});
+    const result = matchAnswer(answers,body.answer);
+    if (!result.answer && !result.suggestions) await logRejection(db,practice,body.answer,today,-1);
+    return json(result.answer ? {...result,answers} : result);
+  }
   if (endpoint === "editor" || endpoint === "editor/save") {
     if (!await authorized(req, db)) return fail("Enter the developer passcode to open the question desk.", 403);
     if (req.method === "GET" && endpoint === "editor") {
@@ -237,9 +250,15 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
     if (typeof body.prompt !== "string") return fail("This question changed. Reopen the match to see the updated prompt.", 409);
     return json({ state: state(row), promptChanged: true });
   }
-  const { answer, suggestions } = body.pass === true ? {} : matchAnswer(expandAnswers(q).answers, body.answer, true);
+  const reviews = await approvedFor(db,q.prompt);
+  const { answer, suggestions } = body.pass === true ? {} : matchAnswer(playable(q,reviews), body.answer, true);
   if (suggestions) return json({ suggestions });
-  if (!answer && body.pass !== true) return fail("That answer isn’t in this question’s bank. Try another answer or pass.", 422);
+  if (!answer && body.pass !== true) {
+    await logRejection(db,q,body.answer,day,results.length);
+    return fail("That answer isn’t in this question’s bank. Try another answer or pass.", 422);
+  }
+  q.reviewed = reviews;
+  row.deck = JSON.stringify(deck);
   results.push({ prompt: q.prompt, category: q.category, name: answer?.name ?? "Passed", tier: answer?.tier ?? -1, points: answer ? TIERS[answer.tier].points : 0 });
   await db.prepare("UPDATE runs SET deck=?,results=?,version=version+1 WHERE id=? AND version=?").bind(row.deck, JSON.stringify(results), key, row.version).run();
   const next = await db.prepare("SELECT * FROM runs WHERE id=?").bind(key).first<RunRow>();

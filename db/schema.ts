@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, primaryKey, index } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, primaryKey, index, uniqueIndex } from "drizzle-orm/sqlite-core";
 export const questions = sqliteTable("questions", {
   key: text("key").primaryKey(), day: text("day").notNull(), slot: integer("slot").notNull(), draft: text("draft").notNull(), published: text("published"), revision: integer("revision").notNull()
 });
@@ -30,4 +30,24 @@ export const scores = sqliteTable("scores", {
 }, table => [
   primaryKey({ columns: [table.playerId, table.day] }),
   index("scores_day_score").on(table.day, table.score)
+]);
+
+// One row per exact phrase and prompt. Preserve the submitted spelling for review.
+export const answerReviews = sqliteTable("answer_reviews", {
+  id: integer("id").primaryKey({autoIncrement:true}),
+  prompt: text("prompt").notNull(),
+  category: text("category").notNull(),
+  guess: text("guess").notNull(),
+  attempts: integer("attempts").notNull().default(1),
+  lastSeen: integer("last_seen").notNull(),
+  day: text("day").notNull(),
+  slot: integer("slot").notNull(),
+  status: text("status").notNull().default("pending"),
+  canonical: text("canonical"),
+  tier: integer("tier"),
+  approvedKey: text("approved_key")
+}, table => [
+  uniqueIndex("review_guess").on(table.prompt, table.guess),
+  uniqueIndex("review_approval").on(table.prompt, table.approvedKey),
+  index("review_queue").on(table.status, table.attempts, table.lastSeen)
 ]);

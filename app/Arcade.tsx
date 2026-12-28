@@ -3,7 +3,7 @@ import React,{useEffect,useRef,useState,type CSSProperties} from "react";
 import {flushSync} from "react-dom";
 import {REPLAY_ENABLED,TIERS,dayOf} from "../lib/game.ts";
 import {matchAnswer,type MatchResult} from "../lib/match-answer.ts";
-import type {Question} from "../lib/types.ts";
+import {practice} from "../lib/practice.ts";
 import {Icon,request,pad} from "./ui";
 
 import {CircuitTitle, CircuitRun, TitleMark} from "./Circuit";
@@ -26,8 +26,7 @@ type Game = {
   results: ScoreRow[];
   current: { prompt: string; category: string } | null;
 };
-const practiceBank: [string, number, ...string[]][] = [["Wrench",0,"spanner","open end wrench","open ended wrench"],["Socket wrench",1,"socket","ratchet","ratchet wrench"],["Adjustable wrench",1,"crescent wrench","adjustable spanner"],["Nut driver",2,"nutdriver"],["Box-end wrench",2,"ring spanner","box wrench","combination wrench"],["Torque wrench",3,"torque spanner"],["Crowfoot wrench",4,"crows foot wrench","crowfoot"],["Impact wrench",2,"impact gun"],["Pliers",0,"locking pliers","adjustable pliers"]];
-const practice: Question = {prompt:"Name a tool that can turn a hex nut.",category:"Pit crew",answers:practiceBank.map(([name,tier,...aliases])=>({name,tier,aliases}))};
+
 const displayDate=(day: string)=>new Date(day+"T12:00:00Z").toLocaleDateString("en-US",{month:"long",day:"numeric",timeZone:"UTC"});
 const moveDay=(day: string, n: number)=>new Date(Date.parse(day+"T12:00:00Z")+n*86400000).toISOString().slice(0,10);
 const matchNumber=(day: string)=>Math.max(1,Math.round((Date.parse(day)-Date.parse("2026-10-21"))/86400000)+1);
@@ -98,11 +97,13 @@ export default function Arcade(){
    try{
      let next: Game;
      if(source==="practice"){
-       const {answer,suggestions:matches}: MatchResult=passing?{}:matchAnswer(practice.answers,answerText);
+       const result = await request<MatchResult & {answers?:typeof practice.answers}>("practice",{answer:answerText,pass:passing})
+          .catch(()=>({...(passing?{}:matchAnswer(practice.answers,answerText)),answers:practice.answers}));
+       const {answer,suggestions:matches}=result;
        if(matches){track("suggestion_shown");setSelectedSuggestion(0);setSuggestions(matches);focusAnswer();playCue(audio,sound,"hint");return}
        if(!answer&&!passing)throw Error("Try another tool, or pass to see an example.");
        const tier=answer?.tier??-1;
-       const row={...game.current,name:answer?.name??"Passed",tier,points:tier<0?0:TIERS[tier].points,answers:practice.answers};
+       const row={...game.current,name:answer?.name??"Passed",tier,points:tier<0?0:TIERS[tier].points,answers:result.answers??practice.answers};
        next={...game,results:[row],version:1,current:null,total:row.points};
      }else{
        const response=await request<AnswerResponse>("answer",{day:game.day,replayId,version:game.version,prompt:game.current.prompt,answer:answerText,pass:passing});
