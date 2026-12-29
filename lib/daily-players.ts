@@ -54,10 +54,11 @@ export async function activityReport(db:D1Database,today:string,end:string,days:
   const finishes=await db.prepare(`SELECT finished AS day,count(DISTINCT finisher) AS total
     FROM match_activity WHERE finished BETWEEN ? AND ? GROUP BY finished`)
     .bind(start,end).all<{day:string;total:number}>();
-  // An original run is keyed by puzzle date and browser. Replays share the
+  // An original run is keyed by puzzle date, browser, and program. Replays share the
   // same prefix. Restrict the indexed id range so archives don't scan all decks.
-  const puzzles=await db.prepare(`SELECT substr(id,1,10) AS puzzle, count(*) AS players,
-    sum(CASE WHEN version>=5 THEN 1 ELSE 0 END) AS finished FROM runs
+  // Count each browser once, even if it played more than one program that day.
+  const puzzles=await db.prepare(`SELECT substr(id,1,10) AS puzzle, count(DISTINCT substr(id,12,36)) AS players,
+    count(DISTINCT CASE WHEN version>=5 THEN substr(id,12,36) END) AS finished FROM runs
     WHERE id >= ? AND id < ? AND instr(id,'|replay|')=0 GROUP BY substr(id,1,10)`)
     .bind(start+"|",shiftDay(end,1)+"|").all<{puzzle:string;players:number;finished:number}>();
   const first=since?.day ?? null;

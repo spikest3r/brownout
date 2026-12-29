@@ -187,6 +187,14 @@ for(const [typed,plain] of [["Şanlıurfa","Sanliurfa"],["ıstanbul","Istanbul"]
   assert.equal(normalize(typed),normalize(plain),typed);
   assert.equal(matchAnswer([{name:plain,aliases:[],tier:2}],typed).answer?.name,plain,typed);
 }
+// Scores posted before programs existed must stay on the mixed leaderboard.
+const migrated: any=new DatabaseSync(":memory:");
+for(const f of fs.readdirSync("drizzle").filter(x=>x.endsWith(".sql")).sort()){
+  if(f.startsWith("0006"))migrated.exec("INSERT INTO scores(player_id,day,score,created_at) VALUES('old','2026-12-28',135,7),('older','2026-12-27',60,3)");
+  migrated.exec(fs.readFileSync("drizzle/"+f,"utf8"));
+}
+assert.deepEqual(migrated.prepare("SELECT player_id,day,league,score,created_at FROM scores ORDER BY day DESC").all().map((r: any)=>Object.values(r)),
+  [["old","2026-12-28","all",135,7],["older","2026-12-27","all",60,3]]);
 const sqlite: any=new DatabaseSync(":memory:");
 for(const f of fs.readdirSync("drizzle").filter(x=>x.endsWith(".sql")).sort())sqlite.exec(fs.readFileSync("drizzle/"+f,"utf8"));
 const DB={prepare(sql: string){const s=sqlite.prepare(sql);return {bind(...p: any[]){return {first:async()=>s.get(...p),all:async()=>({results:s.all(...p)}),run:async()=>({meta:{changes:s.run(...p).changes}})}}}},async batch(statements: any[]){return Promise.all(statements.map((s: any)=>s.run()))}};
@@ -418,3 +426,56 @@ const nuked=(await call("leaderboard/admin/nuke",{confirm:"NUKE EVERYTHING"}))[1
 assert.deepEqual([nuked.scores,nuked.players],[1,2]);
 assert.equal(sqlite.prepare("select count(*) n from scores").get().n,0);
 assert.equal(sqlite.prepare("select count(*) n from players").get().n,0);
+
+// Programs: separate matches, archives, replays, and leaderboards for one player.
+const fan=new Map<string,string>();
+assert.equal((await call("start",{day:today,league:"vex"},fan))[0],400);
+assert.equal((await call("leaderboard?league=vex",undefined,fan))[0],400);
+for(const league of ["frc","ftc","fll"] as const){
+  const opened=(await call("start",{day:today,league},fan))[1];
+  const deck=leagueDeck(league,today);
+  assert.equal(opened.league,league);
+  assert.equal(opened.version,0,"Each program starts its own match.");
+  assert.equal(opened.current.prompt,deck[0].prompt);
+  assert.equal((await call("score/submit",{day:today,league,name:"Fan "+league},fan))[0],409,"An unfinished match cannot be posted.");
+  const rare=deck[0].answers.find(a=>a.tier===4)!;
+  const scored=(await call("answer",{day:today,league,version:0,prompt:deck[0].prompt,answer:rare.name},fan))[1].state;
+  assert.equal(scored.results[0].name,rare.name);
+  for(let version=1;version<5;version++)assert.equal((await call("answer",{day:today,league,version,pass:true},fan))[0],200);
+  const finished=(await call("start",{day:today,league},fan))[1];
+  assert.equal(finished.current,null);
+  assert.equal(finished.total,100);
+  const board=(await call("score/submit",{day:today,league,name:"Super Fan"},fan))[1].board;
+  assert.equal(board.league,league);
+  assert.deepEqual(board.me,{rank:1,name:"Super Fan",score:100});
+  if(REPLAY_ENABLED){
+    const again={day:today,league,replayId:crypto.randomUUID()};
+    assert.equal((await call("start",again,fan))[1].current.prompt,deck[0].prompt);
+    assert.equal((await call("start",{...again,league:"all"},fan))[0],409,"A replay belongs to its own program.");
+  }
+}
+assert.equal((await call("score/submit",{day:today,league:"vex"},fan))[0],400);
+// The mixed match is still unplayed, and questions scheduled at the desk stay in it.
+const mixed=(await call("start",{day:today},fan))[1];
+assert.equal(mixed.league,"all");assert.equal(mixed.version,0);
+assert.deepEqual((await call("start",{day:today,league:"all"},fan))[1],mixed);
+assert.equal((await call("leaderboard",undefined,fan))[1].me,null);
+assert.equal((await call("leaderboard?league=ftc",undefined,fan))[1].rows.length,1);
+assert.equal((await call("start",{day:reportYesterday,league:"fll"},fan))[1].current.prompt,leagueDeck("fll",reportYesterday)[0].prompt);
+// A rejected guess on a program question can be approved at the desk.
+const bank=programQuestions.find(p=>p.programs.join()==="fll")!.question;
+sqlite.prepare("INSERT INTO answer_reviews(prompt,category,guess,last_seen,day,slot) VALUES(?,?,?,1,?,0)").run(bank.prompt,bank.category,"zebra phrase",today);
+const leagueReview=(await call(reviewPath+"?q=zebra"))[1].rows[0];
+assert((await call(reviewPath+"?id="+leagueReview.id))[1].answers.includes(bank.answers[0].name));
+assert.equal((await call(reviewPath,{id:leagueReview.id,status:"pending",action:"approve",tier:2}))[0],200);
+// One browser that played four programs is still one player of the day's puzzle.
+const beforeFan=(await call(playerReport))[1].rows[0];
+assert.equal(beforeFan.puzzlePlayers,sqlite.prepare("SELECT count(DISTINCT substr(id,12,36)) n FROM runs WHERE id LIKE ? AND id NOT LIKE '%|replay|%'").get(today+"|%").n);
+assert(beforeFan.puzzleFinished<=beforeFan.puzzlePlayers);
+// The desk lists every program and removes a score from one board only.
+const boards=(await call("leaderboard/admin?day="+today))[1];
+assert.deepEqual(boards.entries.map((e: any)=>[e.league,e.rank]),[["frc",1],["ftc",1],["fll",1]]);
+assert.equal((await call("leaderboard/admin/remove",{day:today,league:"ftc",nameKey:"superfan"}))[1].entries.length,2);
+assert.equal((await call("leaderboard/admin/remove",{day:today,league:"ftc",nameKey:"superfan"}))[0],404);
+assert.equal((await call("leaderboard/admin/clear-day",{day:today,confirm:today}))[1].removed,2);
+console.log("Verified separate FRC, FTC and FLL matches, replays, leaderboards, reviews and migrated scores.");
