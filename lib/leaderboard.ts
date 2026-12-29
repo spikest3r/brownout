@@ -1,5 +1,6 @@
 import { cleanName } from "./names.ts";
 import { hash } from "./developer.ts";
+import { LEAGUES, type League } from "./leagues.ts";
 
 // Errors whose message is safe to show the player. The API turns these into the given HTTP status.
 export class PitError extends Error {
@@ -70,45 +71,47 @@ export async function profileOf(db: D1Database, token: string, now: number): Pro
 }
 
 export interface BoardRow { rank: number; name: string; score: number; you: boolean }
-export interface Board { scope: "today"; day: string; rows: BoardRow[]; me: { rank: number; name: string; score: number } | null }
+export interface Board { scope: "today"; day: string; league: League; rows: BoardRow[]; me: { rank: number; name: string; score: number } | null }
 
-// Today's board: one official score per player for the match day.
-export async function boardFor(db: D1Database, token: string, day: string): Promise<Board> {
-  const totals = "SELECT player_id AS id, score AS score, created_at AS first FROM scores WHERE day=?";
+// Today's board: one official score per player for the match day and program.
+export async function boardFor(db: D1Database, token: string, day: string, league: League = "all"): Promise<Board> {
+  const totals = "SELECT player_id AS id, score AS score, created_at AS first FROM scores WHERE day=? AND league=?";
   const [top, mine] = await Promise.all([
-    db.prepare(`SELECT t.id AS id, p.name AS name, t.score AS score FROM (${totals}) t JOIN players p ON p.id=t.id ORDER BY t.score DESC, t.first ASC LIMIT ${BOARD_SIZE}`).bind(day).all<{ id: string; name: string; score: number }>(),
+    db.prepare(`SELECT t.id AS id, p.name AS name, t.score AS score FROM (${totals}) t JOIN players p ON p.id=t.id ORDER BY t.score DESC, t.first ASC LIMIT ${BOARD_SIZE}`).bind(day, league).all<{ id: string; name: string; score: number }>(),
     token ? db.prepare(`SELECT p.name AS name, t.score AS score, (SELECT COUNT(*) FROM (${totals}) o WHERE o.score > t.score OR (o.score = t.score AND o.first < t.first)) + 1 AS rank FROM (${totals}) t JOIN players p ON p.id=t.id WHERE t.id=?`)
-      .bind(day, day, token).first<{ name: string; score: number; rank: number }>() : Promise.resolve(null),
+      .bind(day, league, day, league, token).first<{ name: string; score: number; rank: number }>() : Promise.resolve(null),
   ]);
   return {
     scope: "today",
     day,
+    league,
     rows: top.results.map((row, i) => ({ rank: i + 1, name: row.name, score: row.score, you: row.id === token })),
     me: mine ? { rank: mine.rank, name: mine.name, score: mine.score } : null,
   };
 }
 
 // Developer desk: the day's entries plus totals, so the desk can show what a wipe would remove.
-export interface AdminEntry { rank: number; name: string; nameKey: string; score: number; createdAt: number }
+export interface AdminEntry { league: League; rank: number; name: string; nameKey: string; score: number; createdAt: number }
 export interface AdminBoard { day: string; entries: AdminEntry[]; totalScores: number; totalPlayers: number }
 
 export async function adminBoard(db: D1Database, day: string): Promise<AdminBoard> {
   const [list, counts] = await Promise.all([
-    db.prepare("SELECT p.name AS name, p.name_key AS nameKey, s.score AS score, s.created_at AS createdAt FROM scores s JOIN players p ON p.id=s.player_id WHERE s.day=? ORDER BY s.score DESC, s.created_at ASC")
-      .bind(day).all<{ name: string; nameKey: string; score: number; createdAt: number }>(),
+    db.prepare("SELECT s.league AS league, p.name AS name, p.name_key AS nameKey, s.score AS score, s.created_at AS createdAt FROM scores s JOIN players p ON p.id=s.player_id WHERE s.day=? ORDER BY s.score DESC, s.created_at ASC")
+      .bind(day).all<Omit<AdminEntry, "rank">>(),
     db.prepare("SELECT (SELECT COUNT(*) FROM scores) AS scores, (SELECT COUNT(*) FROM players) AS players").bind().first<{ scores: number; players: number }>(),
   ]);
   return {
     day,
-    entries: list.results.map((row, i) => ({ rank: i + 1, name: row.name, nameKey: row.nameKey, score: row.score, createdAt: row.createdAt })),
+    // Each program is its own board, so ranks restart for each one.
+    entries: LEAGUES.flatMap(({ id }) => list.results.filter(row => row.league === id).map((row, i) => ({ ...row, rank: i + 1 }))),
     totalScores: counts?.scores ?? 0,
     totalPlayers: counts?.players ?? 0,
   };
 }
 
-// Removes one player's score for a day. Returns how many rows were deleted (0 or 1).
-export async function removeScore(db: D1Database, day: string, nameKey: string): Promise<number> {
-  const result = await db.prepare("DELETE FROM scores WHERE day=? AND player_id=(SELECT id FROM players WHERE name_key=?)").bind(day, nameKey).run();
+// Removes one player's score for a day and program. Returns how many rows were deleted (0 or 1).
+export async function removeScore(db: D1Database, day: string, league: League, nameKey: string): Promise<number> {
+  const result = await db.prepare("DELETE FROM scores WHERE day=? AND league=? AND player_id=(SELECT id FROM players WHERE name_key=?)").bind(day, league, nameKey).run();
   return result.meta.changes ?? 0;
 }
 

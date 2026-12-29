@@ -1,7 +1,7 @@
-import { normalize } from "./game.ts";
+import { fold, normalize } from "./game.ts";
 import type { Answer } from "./types.ts";
 
-const orderedWords = (value: string): string => value.normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g, "").match(/[a-z0-9]+/g)?.sort().join(" ") || "";
+const orderedWords = (value: string): string => fold(value).match(/[a-z0-9]+/g)?.sort().join(" ") || "";
 
 function phraseDistance(inputWords: string[], spelling: string): number {
   const remaining = inputWords.filter(word => !["a", "an", "the"].includes(word));
@@ -77,6 +77,10 @@ function responseText(input: string) {
     .replace(/^(?:a|an|the)\s+/, "");
 }
 
+// "Team 6989", "FRC Team #6989", and "Team Kaiser" mean the same as "6989" and "Kaiser".
+const withoutTeam = (text: string): string => normalize(
+  text.replace(/^(?:frc|ftc|team|number|no\b|[\s#.])+(?=\d)/, "").replace(/^team\s+/, ""));
+
 function activity(text: string) {
   for (const [action, prefix, nouns] of actions) {
     if (!prefix.test(text)) continue;
@@ -110,6 +114,8 @@ export function matchAnswer(answers: Answer[], input: unknown, conversational = 
   if (!guess) return {};
   const text = conversational ? responseText(input) : "";
   const forms = spokenForms(text);
+  const teamless = withoutTeam(text);
+  let team: Answer | undefined;
   const phrase = conversational ? activity(text) : undefined;
   const objects = phrase && spokenForms(phrase.object);
   const alternatives = new Set<Answer>();
@@ -119,6 +125,7 @@ export function matchAnswer(answers: Answer[], input: unknown, conversational = 
       const term = normalize(spelling);
       if (term === guess) return { answer };
       if (!conversational) continue;
+      if (term === teamless) team ??= answer;
       if (forms.has(term)) alternatives.add(answer);
       if (phrase?.implied && objects?.has(term)) related.add(answer);
       if (!spelling.includes(" ")) continue;
@@ -130,6 +137,7 @@ export function matchAnswer(answers: Answer[], input: unknown, conversational = 
       }
     }
   }
+  if (team) return { answer: team };
   if (alternatives.size === 1) return { answer: [...alternatives][0] };
   if (!alternatives.size && related.size === 1) return { answer: [...related][0] };
   if (!alternatives.size && related.size > 1) {

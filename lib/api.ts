@@ -4,6 +4,8 @@ import { practice } from "./practice.ts";
 import { REPLAY_ENABLED, TIERS, CATEGORIES, MAX_ANSWERS, dayOf, validateBank } from "./game.ts";
 import { matchAnswer } from "./match-answer.ts";
 import { starter, seed } from "./seed.ts";
+import { leagueDeck } from "./league-decks.ts";
+import { isLeague, type League } from "./leagues.ts";
 import { expandAnswers } from "./expanded-answers.ts";
 import { authorized, cookieValue, cookie, signIn, signOut } from "./developer.ts";
 import { PitError, adminBoard, boardFor, claimName, clearDay, clearEverything, playerToken, profileOf, removeScore } from "./leaderboard.ts";
@@ -20,15 +22,22 @@ const dateOK = (d: unknown): d is string =>
   typeof d === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0,10) === d;
 const dayDelta = (a: string, b: string) => (Date.parse(a) - Date.parse(b)) / 86400000;
 
-async function deckFor(db: D1Database, day: string): Promise<Question[]> {
-  const deck = starter(day);
+// The developer desk schedules the mixed match. Program matches always use their own rotation.
+async function deckFor(db: D1Database, day: string, league: League): Promise<Question[]> {
+  const deck = leagueDeck(league, day);
+  if (league !== "all") return deck;
   const { results } = await db.prepare("SELECT slot,published FROM questions WHERE day=? AND published IS NOT NULL").bind(day).all<Json>();
   for (const r of results) deck[r.slot] = JSON.parse(r.published);
   return deck;
 }
 
+// One saved match per day, device, and program. Mixed matches keep their original key.
+const runKey = (day: string, token: string, league: League): string =>
+  day + "|" + token + (league === "all" ? "" : "|" + league);
+
 interface ScoredState {
   day: string;
+  league: League;
   version: number;
   total: number;
   results: Array<Result & { answers?: Question["answers"] }>;
@@ -36,7 +45,7 @@ interface ScoredState {
   current: { prompt: string; category: string } | null;
 }
 
-function state(row: RunRow): ScoredState {
+function state(row: RunRow, league: League): ScoredState {
   const deck: Question[] = JSON.parse(row.deck), results: Result[] = JSON.parse(row.results), q = deck[results.length];
   // The completed scorecard gets the exact banks captured in this run's deck.
   // Keep them private while any round remains playable.
@@ -46,6 +55,7 @@ function state(row: RunRow): ScoredState {
   }));
   return {
     day: row.day,
+    league,
     version: row.version,
     total: results.reduce((n, x) => n + x.points, 0),
     results: visibleResults,
@@ -60,7 +70,7 @@ async function existingRun(db: D1Database, key: string, day: string): Promise<Ru
   const deck: Question[] = JSON.parse(r.deck);
   if (deck.length === 3) {
     // Preserve played rounds and old scores when upgrading a pre-match-format run.
-    const expanded = await deckFor(db, day);
+    const expanded = await deckFor(db, day, "all");
     const replacement = deck.map(q => q.prompt === "Name a type of drill bit." && q.answers.some(a => a.name === "Annular cutter") ? seed[0] : q);
     replacement.push(...expanded.slice(3, 5));
     const value = JSON.stringify(replacement);
@@ -70,8 +80,8 @@ async function existingRun(db: D1Database, key: string, day: string): Promise<Ru
   return r;
 }
 
-async function liveRun(db: D1Database, row: RunRow | null): Promise<RunRow | null> {
-  if (!row) return null;
+async function liveRun(db: D1Database, row: RunRow | null, league: League): Promise<RunRow | null> {
+  if (!row || league !== "all") return row;
   const deck: Question[] = JSON.parse(row.deck);
   if (row.version >= deck.length) return row;
   const { results } = await db.prepare("SELECT slot,published FROM questions WHERE day=? AND slot>=? AND published IS NOT NULL").bind(row.day, row.version).all<Json>();
@@ -84,7 +94,11 @@ async function leaderboardApi(req: Request, db: D1Database, endpoint: string, bo
   const token = playerToken(cookieValue(req, "pit_player")), now = Date.now();
   const addr = req.headers.get("cf-connecting-ip") || "local";
   if (endpoint === "me" && req.method === "GET") return json(await profileOf(db, token, now));
-  if (endpoint === "leaderboard" && req.method === "GET") return json(await boardFor(db, token, today));
+  if (endpoint === "leaderboard" && req.method === "GET") {
+    const league = url.searchParams.get("league") ?? "all";
+    if (!isLeague(league)) return fail("Choose a valid program.", 400);
+    return json(await boardFor(db, token, today, league));
+  }
   if (endpoint === "name" && req.method === "POST") {
     if (!token) return fail("Start a match first, then choose a name.", 409);
     await claimName(db, token, body.name, addr, now);
@@ -93,12 +107,14 @@ async function leaderboardApi(req: Request, db: D1Database, endpoint: string, bo
   if (endpoint === "score/submit" && req.method === "POST") {
     if (!token) return fail("Start today’s match before posting a score.", 409);
     if (body.day !== undefined && body.day !== today) return fail("Only today’s match can be posted to the leaderboard.", 400);
-    const run = await existingRun(db, today + "|" + token, today);
-    if (!run || state(run).current) return fail("Finish today’s match before posting your score.", 409);
+    const league = body.league ?? "all";
+    if (!isLeague(league)) return fail("Choose a valid program.", 400);
+    const run = await existingRun(db, runKey(today, token, league), today);
+    if (!run || state(run, league).current) return fail("Finish today’s match before posting your score.", 409);
     if (!(await profileOf(db, token, now)).name) await claimName(db, token, body.name, addr, now);
-    // One official score per player per day. A second post is ignored, so the first score stands.
-    await db.prepare("INSERT OR IGNORE INTO scores(player_id,day,score,created_at) VALUES(?,?,?,?)").bind(token, today, state(run).total, now).run();
-    return json({ board: await boardFor(db, token, today) });
+    // One official score per player, day, and program. A second post is ignored, so the first score stands.
+    await db.prepare("INSERT OR IGNORE INTO scores(player_id,day,league,score,created_at) VALUES(?,?,?,?,?)").bind(token, today, league, state(run, league).total, now).run();
+    return json({ board: await boardFor(db, token, today, league) });
   }
   return null;
 }
@@ -112,8 +128,9 @@ async function leaderboardAdminApi(req: Request, db: D1Database, endpoint: strin
     return json(await adminBoard(db, day));
   }
   if (endpoint === "leaderboard/admin/remove" && req.method === "POST") {
-    if (!dateOK(body.day) || typeof body.nameKey !== "string") return fail("Choose a valid entry.", 400);
-    if (!await removeScore(db, body.day, body.nameKey)) return fail("That entry is already gone.", 404);
+    const league = body.league ?? "all";
+    if (!dateOK(body.day) || !isLeague(league) || typeof body.nameKey !== "string") return fail("Choose a valid entry.", 400);
+    if (!await removeScore(db, body.day, league, body.nameKey)) return fail("That entry is already gone.", 404);
     return json(await adminBoard(db, body.day));
   }
   if (endpoint === "leaderboard/admin/clear-day" && req.method === "POST") {
@@ -227,7 +244,9 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
   if (req.method !== "POST" || !["start", "answer"].includes(endpoint)) return fail("Unknown game action.", 404);
   const day = body.day ?? today;
   if (!dateOK(day) || day > today || dayDelta(today, day) > 30) return fail("Select a match from the last 30 days.", 400);
-  const officialKey = day + "|" + token;
+  const league = body.league ?? "all";
+  if (!isLeague(league)) return fail("Choose a valid program.", 400);
+  const officialKey = runKey(day, token, league);
   const replayId = body.replayId;
   if (replayId !== undefined) {
     if (!REPLAY_ENABLED) return fail("Replays are closed.", 403);
@@ -241,32 +260,32 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
       let deck: string;
       if (replayId) {
         const official = await existingRun(db, officialKey, day);
-        if (!official || state(official).current) return fail("Finish this match before replaying it.", 409);
+        if (!official || state(official, league).current) return fail("Finish this match before replaying it.", 409);
         deck = official.deck;
       } else {
-        deck = JSON.stringify(await deckFor(db, day));
+        deck = JSON.stringify(await deckFor(db, day, league));
       }
       const created = await db.prepare("INSERT OR IGNORE INTO runs(id,day,deck,results,version) VALUES(?,?,?,'[]',0)").bind(key, day, deck).run();
       if (created.meta.changes) await recordMatch(db,today,token,key,"start");
       row = await db.prepare("SELECT * FROM runs WHERE id=?").bind(key).first<RunRow>();
     }
-    const current = await liveRun(db, row) as RunRow;
+    const current = await liveRun(db, row, league) as RunRow;
     if (current.deck !== row!.deck) {
       await db.prepare("UPDATE runs SET deck=? WHERE id=? AND version=? AND deck=?").bind(current.deck, key, row!.version, row!.deck).run();
     }
-    const view = state(current);
+    const view = state(current, league);
     if (view.current) await recordPlayer(db,today,token);
     return json(view, 200, { "set-cookie": cookie(req, "pit_player", token, 31536000) });
   }
   if (!row) return fail("Open this match from the title screen.", 409);
-  row = await liveRun(db, row) as RunRow;
-  if (row.version !== body.version || !state(row).current) return json({ state: state(row), resumed: true });
+  row = await liveRun(db, row, league) as RunRow;
+  if (row.version !== body.version || !state(row, league).current) return json({ state: state(row, league), resumed: true });
   const deck: Question[] = JSON.parse(row.deck), results: Result[] = JSON.parse(row.results), q = deck[results.length];
   // If the prompt itself changed while on screen, show it before using the player's guess.
   const displayed = body.prompt ?? JSON.parse(stored!.deck)[results.length]?.prompt;
   if (displayed !== q.prompt) {
     if (typeof body.prompt !== "string") return fail("This question changed. Reopen the match to see the updated prompt.", 409);
-    return json({ state: state(row), promptChanged: true });
+    return json({ state: state(row, league), promptChanged: true });
   }
   const [reviews] = await Promise.all([approvedFor(db,q.prompt),recordPlayer(db,today,token)]);
   const { answer, suggestions } = body.pass === true ? {} : matchAnswer(playable(q,reviews), body.answer, true);
@@ -281,5 +300,5 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
   const saved = await db.prepare("UPDATE runs SET deck=?,results=?,version=version+1 WHERE id=? AND version=?").bind(row.deck, JSON.stringify(results), key, row.version).run();
   if (saved.meta.changes && results.length === deck.length) await recordMatch(db,today,token,key,"finish");
   const next = await db.prepare("SELECT * FROM runs WHERE id=?").bind(key).first<RunRow>();
-  return json({ state: state(next!) });
+  return json({ state: state(next!, league) });
 }
