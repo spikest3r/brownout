@@ -71,6 +71,7 @@ export default function Arcade(){
    playCue(audio,sound,"open");
    try{
      const attempt=kind==="replay"?crypto.randomUUID():undefined;
+     if(kind==="practice") await request("practice",{start:true}, {signal:AbortSignal.timeout(2500)}).catch(()=>{});
      const g: Game=kind==="practice"?{day,count:1,version:0,total:0,results:[],current:{category:practice.category,prompt:practice.prompt}}:await request<Game>("start",{day:d,replayId:attempt});
      setDriving(false);
      track(kind==="practice"?"practice_started":kind==="replay"?"replay_started":kind==="archive"?"archive_started":"game_started");

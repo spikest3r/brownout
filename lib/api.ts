@@ -1,3 +1,4 @@
+import { activityReport, recordPlayer } from "./daily-players.ts";
 import { approvedFor, logRejection, playable, reviewApi } from "./reviews.ts";
 import { practice } from "./practice.ts";
 import { REPLAY_ENABLED, TIERS, CATEGORIES, MAX_ANSWERS, dayOf, validateBank } from "./game.ts";
@@ -155,12 +156,27 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
     if (!await authorized(req, db)) return fail("Unlock the developer desk to review answers.", 403);
     return reviewApi(db, req.method, url, body);
   }
+  if (endpoint === "editor/players" && req.method === "GET") {
+    if (!await authorized(req,db)) return fail("Unlock the developer desk to view daily players.",403);
+    const end = url.searchParams.get("end") || today;
+    const days = Number(url.searchParams.get("days") ?? 7);
+    if (!dateOK(end) || end < "2000-01-01" || end > today || ![7,30].includes(days)) {
+      return fail("Choose a valid date and a 7 or 30 day range.",400);
+    }
+    return json(await activityReport(db,today,end,days));
+  }
+  const cookieToken = cookieValue(req, "pit_player"), token = /^[a-f0-9-]{36}$/.test(cookieToken) ? cookieToken : crypto.randomUUID();
   if (endpoint === "practice" && req.method === "POST") {
+    const headers = {"set-cookie":cookie(req,"pit_player",token,31536000)};
+    if (body.start===true || body.pass===true || (typeof body.answer==="string" && body.answer.trim() && body.answer.length<=120)) {
+      await recordPlayer(db,today,token);
+    }
+    if (body.start===true) return json({ok:true},200,headers);
     const answers = playable(practice,await approvedFor(db,practice.prompt));
-    if (body.pass === true) return json({answers});
+    if (body.pass === true) return json({answers},200,headers);
     const result = matchAnswer(answers,body.answer);
     if (!result.answer && !result.suggestions) await logRejection(db,practice,body.answer,today,-1);
-    return json(result.answer ? {...result,answers} : result);
+    return json(result.answer ? {...result,answers} : result,200,headers);
   }
   if (endpoint === "editor" || endpoint === "editor/save") {
     if (!await authorized(req, db)) return fail("Enter the developer passcode to open the question desk.", 403);
@@ -211,7 +227,6 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
   if (req.method !== "POST" || !["start", "answer"].includes(endpoint)) return fail("Unknown game action.", 404);
   const day = body.day ?? today;
   if (!dateOK(day) || day > today || dayDelta(today, day) > 30) return fail("Select a match from the last 30 days.", 400);
-  const cookieToken = cookieValue(req, "pit_player"), token = /^[a-f0-9-]{36}$/.test(cookieToken) ? cookieToken : crypto.randomUUID();
   const officialKey = day + "|" + token;
   const replayId = body.replayId;
   if (replayId !== undefined) {
@@ -238,7 +253,9 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
     if (current.deck !== row!.deck) {
       await db.prepare("UPDATE runs SET deck=? WHERE id=? AND version=? AND deck=?").bind(current.deck, key, row!.version, row!.deck).run();
     }
-    return json(state(current), 200, { "set-cookie": cookie(req, "pit_player", token, 31536000) });
+    const view = state(current);
+    if (view.current) await recordPlayer(db,today,token);
+    return json(view, 200, { "set-cookie": cookie(req, "pit_player", token, 31536000) });
   }
   if (!row) return fail("Open this match from the title screen.", 409);
   row = await liveRun(db, row) as RunRow;
@@ -250,7 +267,7 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
     if (typeof body.prompt !== "string") return fail("This question changed. Reopen the match to see the updated prompt.", 409);
     return json({ state: state(row), promptChanged: true });
   }
-  const reviews = await approvedFor(db,q.prompt);
+  const [reviews] = await Promise.all([approvedFor(db,q.prompt),recordPlayer(db,today,token)]);
   const { answer, suggestions } = body.pass === true ? {} : matchAnswer(playable(q,reviews), body.answer, true);
   if (suggestions) return json({ suggestions });
   if (!answer && body.pass !== true) {

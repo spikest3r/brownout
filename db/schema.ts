@@ -51,3 +51,9 @@ export const answerReviews = sqliteTable("answer_reviews", {
   uniqueIndex("review_approval").on(table.prompt, table.approvedKey),
   index("review_queue").on(table.status, table.attempts, table.lastSeen)
 ]);
+
+// One daily digest per browser. A digest is different on every Pacific day.
+export const dailyPlayers = sqliteTable("daily_players", {
+  day: text("day").notNull(),
+  player: text("player").notNull()
+}, table => [primaryKey({columns:[table.day,table.player]})]);

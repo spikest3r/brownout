@@ -29,6 +29,13 @@
       "when": 1798464165590,
       "tag": "0003_answer_reviews",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798510768214,
+      "tag": "0004_daily_players",
+      "breakpoints": true
     }
   ]
 }
