@@ -523,7 +523,7 @@ body:has(.playingVenue) { min-height: 0; }
   .cabinet { border-inline: 0; border-radius: 0; }
   .scoreboard { height: 52px; }
   .menuKey, .audioKey { width: 48px; }
-  .homeVenue .headerArchive span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .headerArchive span:not(.pxicon) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .headerArchive { width: 52px; padding: 0; justify-content: center; }
   .dashLights { margin-right: 8px; gap: 3px; }
   .dashLights i { width: 8px; height: 4px; }
@@ -571,6 +571,11 @@ body:has(.playingVenue) { min-height: 0; }
   .deskForm fieldset { padding: 18px; }
   .venueFoot { flex-direction: column; align-items: flex-start; padding-inline: 16px; }
   .titleMark {padding-top: 10px;}
+}
+/* Narrow phones have no room for the round lights beside the archive and sound buttons. */
+@media (max-width: 389px) {
+  .venue:not(.playingVenue) .dashLights { display: none; }
+  .headerArchive { margin-left: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
