@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import { api } from "../lib/api.ts";
-import { REPLAY_ENABLED, validateBank, dayOf } from "../lib/game.ts";
+import { REPLAY_ENABLED, validateBank, dayOf, normalize } from "../lib/game.ts";
 import {formatCountdown,nextPacificMidnight} from "../lib/daily-time.ts";
 import { matchAnswer } from "../lib/match-answer.ts";
 import { parseAnswerBoxes,formatAnswerBoxes } from "../lib/bulk-answers.ts";
@@ -156,6 +156,11 @@ assert.deepEqual(matchAnswer(lightBank,"signal light robot"),{suggestions:["Sign
 assert.deepEqual(matchAnswer(lightBank,"robot warning light"),{});
 assert.deepEqual(matchAnswer(lightBank,"robot light"),{});
 assert.deepEqual(matchAnswer([{name:"Ball bearing",aliases:[],tier:1}],"robot ball bearing"),{suggestions:["Ball bearing"]});
+// Place and team names must match with or without their local letters.
+for(const [typed,plain] of [["Şanlıurfa","Sanliurfa"],["ıstanbul","Istanbul"],["İSTANBUL","istanbul"],["Łódź","Lodz"],["Tromsø","Tromso"],["São Paulo","Sao Paulo"],["Gießen","Giessen"]]){
+  assert.equal(normalize(typed),normalize(plain),typed);
+  assert.equal(matchAnswer([{name:plain,aliases:[],tier:2}],typed).answer?.name,plain,typed);
+}
 const sqlite: any=new DatabaseSync(":memory:");
 for(const f of fs.readdirSync("drizzle").filter(x=>x.endsWith(".sql")).sort())sqlite.exec(fs.readFileSync("drizzle/"+f,"utf8"));
 const DB={prepare(sql: string){const s=sqlite.prepare(sql);return {bind(...p: any[]){return {first:async()=>s.get(...p),all:async()=>({results:s.all(...p)}),run:async()=>({meta:{changes:s.run(...p).changes}})}}}},async batch(statements: any[]){return Promise.all(statements.map((s: any)=>s.run()))}};

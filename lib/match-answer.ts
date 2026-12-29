@@ -1,7 +1,7 @@
-import { normalize } from "./game.ts";
+import { fold, normalize } from "./game.ts";
 import type { Answer } from "./types.ts";
 
-const orderedWords = (value: string): string => value.normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g, "").match(/[a-z0-9]+/g)?.sort().join(" ") || "";
+const orderedWords = (value: string): string => fold(value).match(/[a-z0-9]+/g)?.sort().join(" ") || "";
 
 function phraseDistance(inputWords: string[], spelling: string): number {
   const remaining = inputWords.filter(word => !["a", "an", "the"].includes(word));
