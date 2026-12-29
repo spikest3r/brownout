@@ -57,3 +57,15 @@ export const dailyPlayers = sqliteTable("daily_players", {
   day: text("day").notNull(),
   player: text("player").notNull()
 }, table => [primaryKey({columns:[table.day,table.player]})]);
+
+// Link the start and finish of one match, without a reusable player ID.
+export const matchActivity = sqliteTable("match_activity", {
+  run: text("run").primaryKey(),
+  started: text("started"),
+  starter: text("starter"),
+  finished: text("finished"),
+  finisher: text("finisher")
+}, table => [
+  index("match_activity_started").on(table.started),
+  index("match_activity_finished").on(table.finished)
+]);

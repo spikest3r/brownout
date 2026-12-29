@@ -13,6 +13,7 @@ const shift=(day:string, offset:number)=>new Date(Date.parse(day+"T12:00:00Z")+o
 export function DailyPlayers({today}:{today:string}) {
   const [open,setOpen]=useState(false);
   const [end,setEnd]=useState("");
+  const [byPlay,setByPlay]=useState(false);
   const [days,setDays]=useState(7);
   const [report,setReport]=useState<Report>();
   const [current,setCurrent]=useState<number>();
@@ -31,7 +32,6 @@ export function DailyPlayers({today}:{today:string}) {
     return ()=>controller.abort();
   },[end,days,refresh]);
   const rows=report?.rows??[];
-  const peak=Math.max(1,...rows.map(row=>row.players??0));
   const last=rows[0]?.day??latest;
   const first=rows.at(-1)?.day??last;
   function go(date:string) {
@@ -44,11 +44,15 @@ export function DailyPlayers({today}:{today:string}) {
       setOpen(!open);
     }}>
       <strong>Daily players</strong>
-      <span className="tag">{current===undefined?"…":count(current)} today</span>
+      <span className="tag">{current===undefined?"…":count(current)} active today</span>
       <span>{open?"Close −":"View history +"}</span>
     </button>
     {open&&<div className="dailyBody">
       <div className="dailyTools">
+        <div role="group" aria-label="Group results by">
+          <button aria-pressed={!byPlay} onClick={()=>setByPlay(false)}>Puzzle date</button>
+          <button aria-pressed={byPlay} onClick={()=>setByPlay(true)}>Play date</button>
+        </div>
         <div>{[7,30].map(n=><button key={n} aria-pressed={days===n} onClick={()=>setDays(n)}>{n} days</button>)}</div>
         <label>Through <input type="date" min="2000-01-01" max={latest} value={end||latest} onChange={e=>{
           if(e.target.value && e.target.validity.valid)go(e.target.value);
@@ -57,17 +61,27 @@ export function DailyPlayers({today}:{today:string}) {
         <button className="textBtn" onClick={()=>setRefresh(n=>n+1)}>Refresh</button>
       </div>
       {error?<p className="error" role="alert">{error}</p>:!report?<p role="status">Loading activity…</p>:<>
-        <div className="dailyTable" key={last+days}>
-          <table aria-label="Player counts by Pacific date">
-            <thead><tr><th scope="col">Pacific date</th><th scope="col">Daily players</th><th scope="col">Puzzle players</th></tr></thead>
-            <tbody>{rows.map(r=><tr key={r.day}>
-              <th scope="row"><time dateTime={r.day}>{label(r.day)}{r.day===latest?" · Today":""}</time></th>
-              <td><div className="dailyMetric">
-                <span aria-hidden="true">{r.players!==null&&<i style={{width:(100*r.players/peak)+"%"}}/>}</span>
-                <b>{count(r.players)}</b>
-              </div></td>
-              <td>{count(r.puzzlePlayers)}</td>
-            </tr>)}</tbody>
+        <div className="dailyTable" key={last+days+String(byPlay)}>
+          <table aria-label={byPlay?"Completions by Pacific play date":"Completions by puzzle date"}>
+            <thead><tr>
+              <th scope="col">{byPlay?"Play date":"Puzzle date"}</th>
+              {byPlay&&<th scope="col">Active</th>}
+              <th scope="col">Started</th><th scope="col">Finished</th><th scope="col">Finish rate</th>
+            </tr></thead>
+            <tbody>{rows.map(r=>{
+              const rate=byPlay?r.rate:r.puzzleRate;
+              return <tr key={r.day}>
+                <th scope="row"><time dateTime={r.day}>{label(r.day)}{r.day===latest?" · Today":""}</time></th>
+                {byPlay&&<td>{count(r.players)}</td>}
+                <td>{count(byPlay?r.started:r.puzzlePlayers)}</td>
+                <td>{count(byPlay?r.finished:r.puzzleFinished)}</td>
+                <td><div className="dailyMetric">
+                  <span aria-hidden="true">{rate!==null&&<i style={{width:rate+"%"}}/>}</span>
+                  <b>{rate===null?"—":rate.toFixed(1)+"%"}</b>
+                </div>
+                {byPlay && rate!==null && <small>{count(r.converted)} of {count(r.started)} starters</small>}</td>
+              </tr>;
+            })}</tbody>
           </table>
         </div>
         <div className="dailyPager">
@@ -75,8 +89,12 @@ export function DailyPlayers({today}:{today:string}) {
           <span>{first} – {last}</span>
           <button className="textBtn" disabled={last>=latest} onClick={()=>go(shift(last,1))}>Later →</button>
         </div>
-        <p><b>Daily players</b> counts each browser once per Pacific day, including archive games, replays and online practice. A dash means tracking was unavailable.{report.first&&" Tracking began partway through "+report.first+"."}</p>
-        <p><b>Puzzle players</b> counts browsers that started that date’s puzzle, including later archive plays. Replays don’t add to this count.</p>
+        {byPlay ? <>
+          <p><b>Active</b> includes online practice. <b>Started</b> and <b>Finished</b> count browsers that started or finished a full game that Pacific day, including archives and replays.</p>
+          <p><b>Finish rate</b> is the share of that day’s starters who finished at least one game they started that day, even if they finished later. The Finished column also includes games started on earlier dates.</p>
+          {report.firstMatch&&<p>Start and finish tracking began partway through {report.firstMatch}. Earlier results are available by puzzle date.</p>}
+        </> : <p><b>Finish rate</b> is the percentage of browsers that started this puzzle and completed all five rounds. Later archive plays count toward the puzzle date. Practice and replays are excluded.</p>}
+        <p>Each browser counts once per column per day. Passing a round counts toward finishing. A dash means tracking was unavailable or there were no starters.</p>
       </>}
     </div>}
   </section>;

@@ -14,11 +14,12 @@
 .dailyTable table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
 .dailyTable th,.dailyTable td{text-align:right;padding:10px;border-bottom:1px solid var(--ps-line)}
 .dailyTable th:first-child{text-align:left;width:25%;font-weight:500}
-.dailyTable th:last-child{width:22%}
+.dailyTable th:last-child{width:34%}
 .dailyTable thead th{position:sticky;top:0;background:var(--ps-panel-raised);font-weight:600}
-.dailyMetric span{flex:1}
+.dailyMetric span{flex:1;background:var(--ps-panel-raised);border-radius:2px}
+.dailyTable small{color:var(--ps-muted);font-size:12px}
 .dailyMetric i{display:block;background:var(--ps-accent);height:12px;border-radius:2px}
-.dailyMetric b{min-width:4ch}
+.dailyMetric b{min-width:6ch}
 .dailyPager{justify-content:space-between;margin:10px 0;font-size:14px}
 .dailyPager button:disabled{opacity:.45;cursor:default}
 .dailyBody>p{font-size:14px;color:var(--ps-muted);margin:6px 0 0;line-height:1.5}
@@ -27,8 +28,13 @@
  .dailyBody{padding:0 12px 14px}
  .dailyPlayers .dailyTools label{margin:0}
  .dailyTable td,.dailyTable th{padding:9px 4px;font-size:13px}
- .dailyTable th:first-child{width:34%}
- .dailyTable th:last-child{width:24%}
+ .dailyTable th:first-child{width:22%}
+ .dailyTable th:last-child{width:21%}
+ .dailyMetric span{display:none}
+ .dailyMetric{justify-content:flex-end}
+ .dailyTable small{font-size:11px}
+ .dailyTable th,.dailyTable td{font-size:12px;padding:8px 2px}
  .dailyPager{font-size:12px;gap:4px;flex-wrap:wrap}
  .dailyMetric{gap:3px}
+ .dailyTools>div button{padding:8px;font-size:13px}
 }

@@ -1,4 +1,4 @@
-import { activityReport, recordPlayer } from "./daily-players.ts";
+import { activityReport, recordMatch, recordPlayer } from "./daily-players.ts";
 import { approvedFor, logRejection, playable, reviewApi } from "./reviews.ts";
 import { practice } from "./practice.ts";
 import { REPLAY_ENABLED, TIERS, CATEGORIES, MAX_ANSWERS, dayOf, validateBank } from "./game.ts";
@@ -246,7 +246,8 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
       } else {
         deck = JSON.stringify(await deckFor(db, day));
       }
-      await db.prepare("INSERT OR IGNORE INTO runs(id,day,deck,results,version) VALUES(?,?,?,'[]',0)").bind(key, day, deck).run();
+      const created = await db.prepare("INSERT OR IGNORE INTO runs(id,day,deck,results,version) VALUES(?,?,?,'[]',0)").bind(key, day, deck).run();
+      if (created.meta.changes) await recordMatch(db,today,token,key,"start");
       row = await db.prepare("SELECT * FROM runs WHERE id=?").bind(key).first<RunRow>();
     }
     const current = await liveRun(db, row) as RunRow;
@@ -277,7 +278,8 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
   q.reviewed = reviews;
   row.deck = JSON.stringify(deck);
   results.push({ prompt: q.prompt, category: q.category, name: answer?.name ?? "Passed", tier: answer?.tier ?? -1, points: answer ? TIERS[answer.tier].points : 0 });
-  await db.prepare("UPDATE runs SET deck=?,results=?,version=version+1 WHERE id=? AND version=?").bind(row.deck, JSON.stringify(results), key, row.version).run();
+  const saved = await db.prepare("UPDATE runs SET deck=?,results=?,version=version+1 WHERE id=? AND version=?").bind(row.deck, JSON.stringify(results), key, row.version).run();
+  if (saved.meta.changes && results.length === deck.length) await recordMatch(db,today,token,key,"finish");
   const next = await db.prepare("SELECT * FROM runs WHERE id=?").bind(key).first<RunRow>();
   return json({ state: state(next!) });
 }

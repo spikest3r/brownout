@@ -36,6 +36,13 @@
       "when": 1798510768214,
       "tag": "0004_daily_players",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798511347682,
+      "tag": "0005_match_activity",
+      "breakpoints": true
     }
   ]
 }
