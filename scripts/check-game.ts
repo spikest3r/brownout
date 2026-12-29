@@ -8,6 +8,8 @@ import { matchAnswer } from "../lib/match-answer.ts";
 import { parseAnswerBoxes,formatAnswerBoxes } from "../lib/bulk-answers.ts";
 import { seed,starter } from "../lib/seed.ts";
 import { expandAnswers } from "../lib/expanded-answers.ts";
+import { allQuestions, fllTopics, ftcTopics, leagueDeck, poolFor, topicOf } from "../lib/league-decks.ts";
+import { programQuestions } from "../lib/program-questions.ts";
 import type { Question } from "../lib/types.ts";
 import { FINISH, locateRobot, venues } from "../lib/circuit.ts";
 
@@ -38,6 +40,30 @@ assert.equal(new Set(seed.map(q=>q.prompt)).size,seed.length);
 assert(seed.every(q=>q.answers.length>=10&&q.answers.length<=250));
 const cycle=Array.from({length:seed.length},(_,n)=>starter(new Date(Date.parse("2026-11-21")+Math.floor(n/5)*86400000).toISOString().slice(0,10))[n%5].prompt);
 assert.equal(new Set(cycle).size,seed.length,"A full rotation should visit each question once before repeating.");
+// Program matches: valid banks, full rotations, and no match that asks one topic twice.
+for (const { question } of programQuestions) {
+  validateBank(question);
+  validateBank(expandAnswers(question));
+}
+assert.equal(new Set(allQuestions.map(q => q.prompt)).size, allQuestions.length, "Every prompt must be unique.");
+const seedTopics = new Set(seed.map(topicOf));
+for (const topic of [...ftcTopics, ...fllTopics]) assert(seedTopics.has(topic), "Unknown topic: " + topic);
+const dayAfter = (n: number) => new Date(Date.parse("2026-11-21") + n * 86400000).toISOString().slice(0, 10);
+for (const program of ["frc", "ftc", "fll"] as const) {
+  const pool = poolFor(program), visited = new Set<string>();
+  assert(pool.length >= 50, program + " needs at least ten days of questions.");
+  for (let n = 0; n < pool.length; n++) {
+    const deck = leagueDeck(program, dayAfter(n));
+    assert.equal(new Set(deck.map(topicOf)).size, 5, program + " " + dayAfter(n));
+    for (const q of deck) visited.add(q.prompt);
+  }
+  assert.equal(visited.size, pool.length, program + " should visit every question.");
+  assert.equal(leagueDeck(program, "2026-01-01").length, 5, "Dates before the first match still work.");
+}
+for (const q of poolFor("ftc")) assert(!/\bFRC\b|FLL Challenge theme|LEGO League Challenge season/.test(q.prompt), q.prompt);
+for (const q of poolFor("fll")) assert(!/\bFRC\b|\bFTC\b|Tech Challenge|Robotics Competition/.test(q.prompt), q.prompt);
+for (const q of poolFor("frc")) assert(!/\bFTC\b|\bFLL\b|Tech Challenge/.test(q.prompt), q.prompt);
+assert.deepEqual(leagueDeck("all", dayAfter(9)), starter(dayAfter(9)), "The mixed match keeps its original rotation.");
 // Include every wording in the audit, including ones that only gained aliases
 // because the valid answers are a fixed roster, not an open category.
 let answerCount = 0, spellingCount = 0, largeBanks = 0;
