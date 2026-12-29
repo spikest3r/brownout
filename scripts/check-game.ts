@@ -2,12 +2,15 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import { api } from "../lib/api.ts";
-import { REPLAY_ENABLED, validateBank, dayOf } from "../lib/game.ts";
+import { REPLAY_ENABLED, validateBank, dayOf, normalize } from "../lib/game.ts";
 import {formatCountdown,nextPacificMidnight} from "../lib/daily-time.ts";
 import { matchAnswer } from "../lib/match-answer.ts";
 import { parseAnswerBoxes,formatAnswerBoxes } from "../lib/bulk-answers.ts";
 import { seed,starter } from "../lib/seed.ts";
 import { expandAnswers } from "../lib/expanded-answers.ts";
+import { allQuestions, fllTopics, ftcTopics, leagueDeck, poolFor, topicOf } from "../lib/league-decks.ts";
+import { programQuestions } from "../lib/program-questions.ts";
+import { regionalQuestions } from "../lib/regional-questions.ts";
 import type { Question } from "../lib/types.ts";
 import { FINISH, locateRobot, venues } from "../lib/circuit.ts";
 
@@ -38,6 +41,56 @@ assert.equal(new Set(seed.map(q=>q.prompt)).size,seed.length);
 assert(seed.every(q=>q.answers.length>=10&&q.answers.length<=250));
 const cycle=Array.from({length:seed.length},(_,n)=>starter(new Date(Date.parse("2026-11-21")+Math.floor(n/5)*86400000).toISOString().slice(0,10))[n%5].prompt);
 assert.equal(new Set(cycle).size,seed.length,"A full rotation should visit each question once before repeating.");
+// Program matches: valid banks, full rotations, and no match that asks one topic twice.
+for (const { question } of [...programQuestions, ...regionalQuestions]) {
+  validateBank(question);
+  validateBank(expandAnswers(question));
+}
+assert.equal(new Set(allQuestions.map(q => q.prompt)).size, allQuestions.length, "Every prompt must be unique.");
+const seedTopics = new Set(seed.map(topicOf));
+for (const topic of [...ftcTopics, ...fllTopics]) assert(seedTopics.has(topic), "Unknown topic: " + topic);
+const dayAfter = (n: number) => new Date(Date.parse("2026-11-21") + n * 86400000).toISOString().slice(0, 10);
+for (const program of ["frc", "ftc", "fll"] as const) {
+  const pool = poolFor(program), visited = new Set<string>();
+  assert(pool.length >= 50, program + " needs at least ten days of questions.");
+  for (let n = 0; n < pool.length; n++) {
+    const deck = leagueDeck(program, dayAfter(n));
+    assert.equal(new Set(deck.map(topicOf)).size, 5, program + " " + dayAfter(n));
+    for (const q of deck) visited.add(q.prompt);
+  }
+  assert.equal(visited.size, pool.length, program + " should visit every question.");
+  assert.equal(leagueDeck(program, "2026-01-01").length, 5, "Dates before the first match still work.");
+}
+for (const q of poolFor("ftc")) assert(!/\bFRC\b|FLL Challenge theme|LEGO League Challenge season/.test(q.prompt), q.prompt);
+for (const q of poolFor("fll")) assert(!/\bFRC\b|\bFTC\b|Tech Challenge|Robotics Competition/.test(q.prompt), q.prompt);
+for (const q of poolFor("frc")) assert(!/\bFTC\b|\bFLL\b|Tech Challenge/.test(q.prompt), q.prompt);
+assert.deepEqual(leagueDeck("all", dayAfter(9)), starter(dayAfter(9)), "The mixed match keeps its original rotation.");
+
+// Regional questions accept local events, cities, and teams from every part of the world.
+{
+  const bank = (text: string) => {
+    const q = allQuestions.find(item => item.prompt.includes(text));
+    assert(q, text);
+    return (guess: string) => matchAnswer(expandAnswers(q).answers, guess, true).answer?.name;
+  };
+  const check = (text: string, accepted: [string, string][], rejected: string[]) => {
+    const find = bank(text);
+    for (const [guess, name] of accepted) assert.equal(find(guess), name, text + " → " + guess);
+    for (const guess of rejected) assert.equal(find(guess), undefined, text + " → " + guess);
+  };
+  check("regional event, past or present", [["SVR","Silicon Valley Regional"],["Saint Louis","St. Louis Regional"],["10,000 Lakes","Minnesota 10,000 Lakes Regional"],["Haliç","Haliç Regional"],["regional monterrey","Monterrey Regional"]], ["Nanjing Regional","Paris Regional"]);
+  check("regional held outside", [["ISTANBUL REGIONAL","Istanbul Regional"],["İstanbul","Istanbul Regional"],["Baskent","Başkent Regional"],["Southern Cross","Southern Cross Regional"],["Regional Laguna","Laguna Regional"],["Sao Paulo","São Paulo Regional"],["Shanghai Regional","Shanghai Regional"],["New Taipei City","New Taipei City Regional"],["Israel","Israel Regional"],["Montréal","Festival de Robotique Regional"],["Canadian Pacific","Canadian Pacific Regional"]], ["Hawaii","Silicon Valley"]);
+  check("Name a city that has hosted", [["Houston Texas","Houston, TX"],["NYC","New York, NY"],["Torreon","Torreón, Mexico"],["Mississauga Ontario","Mississauga, ON"],["Ankara Turkey","Ankara, Türkiye"],["Hadera","Hadera, Israel"],["Sydney","Sydney, Australia"]], ["Atlantis"]);
+  check("city outside the United States", [["Toronto","Toronto, ON"],["Brasilia","Brasília, Brazil"]], ["Houston"]);
+  check("from Canada", [["1114","1114 Simbotics"],["Simbotics","1114 Simbotics"]], ["254","6989"]);
+  check("from Latin America", [["1156","1156 Under Control"],["LamBot","3478 PrepaTec - LamBot"]], ["PrepaTec","1114"]);
+  check("Asia-Pacific", [["FRC 3132","3132 Thunder Down Under"],["Barker Redbacks","4613 Barker Redbacks"]], ["6989"]);
+  check("Europe, the Middle East or Africa", [["6989","6989 KAISER"],["Kaiser","6989 KAISER"],["frc6989","6989 KAISER"],["FRC Team #6989","6989 KAISER"],["Kaiser 6989","6989 KAISER"],["team kaiser","6989 KAISER"],["Orbit","1690 Orbit"]], ["254","1114","69"]);
+  check("Name a country where", [["Türkiye","Turkey"],["Brasil","Brazil"],["Deutschland","Germany"],["Kosovo","Kosovo"],["Libya","Libya"]], ["Atlantis"]);
+  check("Name a place represented by an FRC district", [["PNW","Pacific Northwest"],["Chesapeake","FIRST Chesapeake"],["FIM","FIRST in Michigan"]], ["Florida"]);
+  // Saved matches hold each question, so they must not hold a whole team list.
+  for (const { question } of regionalQuestions) assert(question.answers.length <= 15, question.prompt);
+}
 // Include every wording in the audit, including ones that only gained aliases
 // because the valid answers are a fixed roster, not an open category.
 let answerCount = 0, spellingCount = 0, largeBanks = 0;
@@ -156,6 +209,19 @@ assert.deepEqual(matchAnswer(lightBank,"signal light robot"),{suggestions:["Sign
 assert.deepEqual(matchAnswer(lightBank,"robot warning light"),{});
 assert.deepEqual(matchAnswer(lightBank,"robot light"),{});
 assert.deepEqual(matchAnswer([{name:"Ball bearing",aliases:[],tier:1}],"robot ball bearing"),{suggestions:["Ball bearing"]});
+// Place and team names must match with or without their local letters.
+for(const [typed,plain] of [["Şanlıurfa","Sanliurfa"],["ıstanbul","Istanbul"],["İSTANBUL","istanbul"],["Łódź","Lodz"],["Tromsø","Tromso"],["São Paulo","Sao Paulo"],["Gießen","Giessen"]]){
+  assert.equal(normalize(typed),normalize(plain),typed);
+  assert.equal(matchAnswer([{name:plain,aliases:[],tier:2}],typed).answer?.name,plain,typed);
+}
+// Scores posted before programs existed must stay on the mixed leaderboard.
+const migrated: any=new DatabaseSync(":memory:");
+for(const f of fs.readdirSync("drizzle").filter(x=>x.endsWith(".sql")).sort()){
+  if(f.startsWith("0006"))migrated.exec("INSERT INTO scores(player_id,day,score,created_at) VALUES('old','2026-12-28',135,7),('older','2026-12-27',60,3)");
+  migrated.exec(fs.readFileSync("drizzle/"+f,"utf8"));
+}
+assert.deepEqual(migrated.prepare("SELECT player_id,day,league,score,created_at FROM scores ORDER BY day DESC").all().map((r: any)=>Object.values(r)),
+  [["old","2026-12-28","all",135,7],["older","2026-12-27","all",60,3]]);
 const sqlite: any=new DatabaseSync(":memory:");
 for(const f of fs.readdirSync("drizzle").filter(x=>x.endsWith(".sql")).sort())sqlite.exec(fs.readFileSync("drizzle/"+f,"utf8"));
 const DB={prepare(sql: string){const s=sqlite.prepare(sql);return {bind(...p: any[]){return {first:async()=>s.get(...p),all:async()=>({results:s.all(...p)}),run:async()=>({meta:{changes:s.run(...p).changes}})}}}},async batch(statements: any[]){return Promise.all(statements.map((s: any)=>s.run()))}};
@@ -387,3 +453,56 @@ const nuked=(await call("leaderboard/admin/nuke",{confirm:"NUKE EVERYTHING"}))[1
 assert.deepEqual([nuked.scores,nuked.players],[1,2]);
 assert.equal(sqlite.prepare("select count(*) n from scores").get().n,0);
 assert.equal(sqlite.prepare("select count(*) n from players").get().n,0);
+
+// Programs: separate matches, archives, replays, and leaderboards for one player.
+const fan=new Map<string,string>();
+assert.equal((await call("start",{day:today,league:"vex"},fan))[0],400);
+assert.equal((await call("leaderboard?league=vex",undefined,fan))[0],400);
+for(const league of ["frc","ftc","fll"] as const){
+  const opened=(await call("start",{day:today,league},fan))[1];
+  const deck=leagueDeck(league,today);
+  assert.equal(opened.league,league);
+  assert.equal(opened.version,0,"Each program starts its own match.");
+  assert.equal(opened.current.prompt,deck[0].prompt);
+  assert.equal((await call("score/submit",{day:today,league,name:"Fan "+league},fan))[0],409,"An unfinished match cannot be posted.");
+  const rare=deck[0].answers.find(a=>a.tier===4)!;
+  const scored=(await call("answer",{day:today,league,version:0,prompt:deck[0].prompt,answer:rare.name},fan))[1].state;
+  assert.equal(scored.results[0].name,rare.name);
+  for(let version=1;version<5;version++)assert.equal((await call("answer",{day:today,league,version,pass:true},fan))[0],200);
+  const finished=(await call("start",{day:today,league},fan))[1];
+  assert.equal(finished.current,null);
+  assert.equal(finished.total,100);
+  const board=(await call("score/submit",{day:today,league,name:"Super Fan"},fan))[1].board;
+  assert.equal(board.league,league);
+  assert.deepEqual(board.me,{rank:1,name:"Super Fan",score:100});
+  if(REPLAY_ENABLED){
+    const again={day:today,league,replayId:crypto.randomUUID()};
+    assert.equal((await call("start",again,fan))[1].current.prompt,deck[0].prompt);
+    assert.equal((await call("start",{...again,league:"all"},fan))[0],409,"A replay belongs to its own program.");
+  }
+}
+assert.equal((await call("score/submit",{day:today,league:"vex"},fan))[0],400);
+// The mixed match is still unplayed, and questions scheduled at the desk stay in it.
+const mixed=(await call("start",{day:today},fan))[1];
+assert.equal(mixed.league,"all");assert.equal(mixed.version,0);
+assert.deepEqual((await call("start",{day:today,league:"all"},fan))[1],mixed);
+assert.equal((await call("leaderboard",undefined,fan))[1].me,null);
+assert.equal((await call("leaderboard?league=ftc",undefined,fan))[1].rows.length,1);
+assert.equal((await call("start",{day:reportYesterday,league:"fll"},fan))[1].current.prompt,leagueDeck("fll",reportYesterday)[0].prompt);
+// A rejected guess on a program question can be approved at the desk.
+const bank=programQuestions.find(p=>p.programs.join()==="fll")!.question;
+sqlite.prepare("INSERT INTO answer_reviews(prompt,category,guess,last_seen,day,slot) VALUES(?,?,?,1,?,0)").run(bank.prompt,bank.category,"zebra phrase",today);
+const leagueReview=(await call(reviewPath+"?q=zebra"))[1].rows[0];
+assert((await call(reviewPath+"?id="+leagueReview.id))[1].answers.includes(bank.answers[0].name));
+assert.equal((await call(reviewPath,{id:leagueReview.id,status:"pending",action:"approve",tier:2}))[0],200);
+// One browser that played four programs is still one player of the day's puzzle.
+const beforeFan=(await call(playerReport))[1].rows[0];
+assert.equal(beforeFan.puzzlePlayers,sqlite.prepare("SELECT count(DISTINCT substr(id,12,36)) n FROM runs WHERE id LIKE ? AND id NOT LIKE '%|replay|%'").get(today+"|%").n);
+assert(beforeFan.puzzleFinished<=beforeFan.puzzlePlayers);
+// The desk lists every program and removes a score from one board only.
+const boards=(await call("leaderboard/admin?day="+today))[1];
+assert.deepEqual(boards.entries.map((e: any)=>[e.league,e.rank]),[["frc",1],["ftc",1],["fll",1]]);
+assert.equal((await call("leaderboard/admin/remove",{day:today,league:"ftc",nameKey:"superfan"}))[1].entries.length,2);
+assert.equal((await call("leaderboard/admin/remove",{day:today,league:"ftc",nameKey:"superfan"}))[0],404);
+assert.equal((await call("leaderboard/admin/clear-day",{day:today,confirm:today}))[1].removed,2);
+console.log("Verified separate FRC, FTC and FLL matches, replays, leaderboards, reviews and migrated scores.");

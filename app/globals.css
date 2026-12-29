@@ -242,6 +242,12 @@ button[aria-busy="true"]::before {
 .coverKicker { margin: 0 0 var(--ps-space-5); }
 .coverCopy p { max-width: 34ch; margin: 0 0 var(--ps-space-6); color: var(--ps-muted); font-size: 18px; line-height: 1.55; text-wrap: pretty; }
 .coverCopy p.error { margin-top: var(--ps-space-3); font-size: 14px; }
+.programPicker { display: inline-flex; margin: 0 0 var(--ps-space-5); border: 1px solid var(--ps-ink); border-radius: var(--ps-radius-control); background: var(--ps-panel); }
+.programPicker button { min-width: 60px; min-height: 44px; padding: 8px 14px; border: 0; border-left: 1px solid var(--ps-line-strong); border-radius: 0; background: none; color: var(--ps-muted); font: 500 15px var(--ps-mono); transition: background-color 150ms var(--ps-ease), color 150ms var(--ps-ease); }
+.programPicker button:first-child { border-left: 0; }
+.programPicker button:hover { background: var(--ps-panel-raised); color: var(--ps-ink); }
+.programPicker button[aria-pressed="true"] { background: var(--ps-ink); color: var(--ps-panel); }
+.sheet .programPicker { margin: var(--ps-space-5) 0 0; }
 .coverButtons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .circuitPlay, .circuitPractice { min-height: 48px; padding: 12px 20px; }
 
@@ -517,7 +523,7 @@ body:has(.playingVenue) { min-height: 0; }
   .cabinet { border-inline: 0; border-radius: 0; }
   .scoreboard { height: 52px; }
   .menuKey, .audioKey { width: 48px; }
-  .homeVenue .headerArchive span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .headerArchive span:not(.pxicon) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .headerArchive { width: 52px; padding: 0; justify-content: center; }
   .dashLights { margin-right: 8px; gap: 3px; }
   .dashLights i { width: 8px; height: 4px; }
@@ -565,6 +571,11 @@ body:has(.playingVenue) { min-height: 0; }
   .deskForm fieldset { padding: 18px; }
   .venueFoot { flex-direction: column; align-items: flex-start; padding-inline: 16px; }
   .titleMark {padding-top: 10px;}
+}
+/* Narrow phones have no room for the round lights beside the archive and sound buttons. */
+@media (max-width: 389px) {
+  .venue:not(.playingVenue) .dashLights { display: none; }
+  .headerArchive { margin-left: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

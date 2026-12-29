@@ -1,5 +1,6 @@
 import { vocabulary, type Supplement } from "./brownout-vocabulary.ts";
 import { questionBank, familyOf } from "./question-bank.ts";
+import { regionalAnswers } from "./regional-questions.ts";
 import type { Question } from "./types.ts";
 
 const seasons = {
@@ -62,6 +63,7 @@ const scoped = new Map<string, Supplement[]>([
   ["Name an FLL Challenge theme from 2015 through 2026.", games("FLL", 2015)],
   ["Name a FIRST LEGO League Challenge season title.", games("FLL")],
   ["Name a recent LEGO League Challenge theme.", games("FLL", 2015)],
+  ...regionalAnswers,
 ]);
 
 // Broader wording includes Leadership honorees and the Woodie Flowers recipient's team.
@@ -251,7 +253,7 @@ const specific = new Map<string, string>([
   ["Name a component a team might use to lift its robot.","Winch motor;Climbing hook;Rope;Strap;Chain drive;Drive motor;Lift motor;Climb motor;Elevator;Climber;Claw;Arm;Telescoping arm;Linear actuator;Piston;Pneumatic cylinder;Air cylinder;Hydraulic cylinder;Lead screw;Ball screw;Gas spring;Spring;Rack and pinion;Screw jack;Block and tackle;Winch drum;Spool;Drum;Gear;Gear train;Planetary gearbox;Worm gear;Belt;Timing belt;Grappling hook;Climbing strap;Steel cable;Dyneema;Bar;Latch mechanism;Lifting mechanism;Hoist;Lever;Scissor lift"],
   ["Name a component connecting a motor to another rotating part.","Motor shaft;Hex shaft;Output shaft;Drive shaft;Jackshaft;Drive pulley;Gear train;Clutch;Drive belt;Drive chain;Hub;Motor hub;Pinion;Pinion gear;Spur gear;Motor pulley;Chain drive;Belt drive;V belt;Timing pulley;Drive sprocket;Roller chain;Motor sprocket;Shaft coupling|coupling;Flexible coupler;Rigid coupler;Clamp coupling;Oldham coupling;Jaw coupling;Spider coupling;Flange coupling;Shaft adapter;Gear motor;Planetary gearbox;Planetary gear;CV joint;Spline shaft;Shear pin;Set screw;Keyway;Hex hub;Drive adapter;Motor adapter"],
   ["Name data a robot could log during a match.","Voltage;Current;Speed;Acceleration;Yaw;Pitch;Roll;Encoder ticks;Sensor readings;Temperature;Motor temperature;Pose;Odometry;Power;Gyro angle;Arm position;Wheel speed;Robot speed;Position;Distance;Errors;Faults;Brownouts;Events;Driver inputs;Joystick data;Button presses;Game piece count;Air pressure;Match number;Alliance color;Alliance score;Time;Robot state;Command state;Mode;CAN errors;Joystick position;Loop time;CPU usage;Memory usage;Controller inputs;Vision data;Camera frames;Target angle;Heading;Motor voltage;Motor output;Motor speed;Shooter RPM;Target distance;Setpoint;PID error;Battery current;Latency;Network traffic;Autonomous path;Path error;Climb height;Match phase;Enabled state"],
-  ["Name a place represented by an FRC district in 2026.","Washington|WA;Oregon|OR;Idaho|ID;Massachusetts|MA;Maine|ME;Connecticut|CT;Rhode Island|RI;New Hampshire|NH;Vermont|VT;New Jersey|NJ;Pennsylvania|PA;Delaware|DE;Maryland|MD;Virginia|VA;District of Columbia|Washington DC;Georgia;Ontario;Canada;United States|USA;Israel;California;Indiana;Michigan;North Carolina;South Carolina;Texas;Wisconsin"],
+  ["Name a place represented by an FRC district in 2026.","Washington|WA;Oregon|OR;Idaho|ID;Massachusetts|MA;Maine|ME;Connecticut|CT;Rhode Island|RI;New Hampshire|NH;Vermont|VT;New Jersey|NJ;Pennsylvania|PA;Delaware|DE;Maryland|MD;Virginia|VA;District of Columbia|Washington DC;Georgia|GA;Ontario|ON;Canada;United States|USA;Israel;California|CA;Indiana|IN;Michigan|MI;North Carolina|NC;South Carolina|SC;Texas|TX;Wisconsin|WI;FIRST in Michigan|FIM;FIRST Canada - Ontario|ONT;FIRST Wisconsin|WIN;FIRST Chesapeake|Chesapeake|CHS|FCH;FIRST Israel|ISR;FIRST Mid-Atlantic|Mid-Atlantic|FMA|MAR;FIRST North Carolina|FNC;FIRST In Texas|FIT;FIRST Indiana Robotics|FIN;FIRST South Carolina|FSC;New England|NE|NEFIRST;Peachtree|PCH;Pacific Northwest|PNW"],
 ]);
 
 export function supplements(q: Question) {

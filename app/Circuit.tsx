@@ -3,6 +3,8 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from "react";
 import {PANEL_STEP, locateRobot, venues} from "../lib/circuit.ts";
 import type {Venue} from "../lib/types.ts";
+import {leaguePrefix, type League} from "../lib/leagues.ts";
+import {ProgramPicker} from "./ProgramPicker";
 import {Icon} from "./ui";
 
 type Movement = (moving: boolean) => void;
@@ -19,12 +21,14 @@ export function TitleMark({compact = false}: {compact?: boolean}) {
   </Tag>;
 }
 
-export function CircuitTitle({busy, error, play, practice, guide}: {
+export function CircuitTitle({busy, error, play, practice, guide, league, pickLeague}: {
   busy: boolean;
   error: string;
   play: () => void;
   practice: () => void;
   guide: () => void;
+  league: League;
+  pickLeague: (league: League) => void;
 }) {
   const [camera, setCamera] = useState(venues.length - 1);
   return <>
@@ -36,9 +40,10 @@ export function CircuitTitle({busy, error, play, practice, guide}: {
       <div className="coverCopy">
         <p className="coverKicker">Daily · 5 rounds</p>
         <TitleMark/>
-        <p>Five robotics questions a day. The rarer your answer, the more it scores.</p>
+        <p>Five {leaguePrefix(league) || "robotics "}questions a day. The rarer your answer, the more it scores.</p>
+        <ProgramPicker league={league} pick={pickLeague} busy={busy}/>
         <div className="coverButtons">
-          <button className="circuitPlay" disabled={busy} aria-busy={busy} onClick={play}><Icon name="play"/>{busy ? "Opening match…" : "Play today’s game"}</button>
+          <button className="circuitPlay" disabled={busy} aria-busy={busy} onClick={play}><Icon name="play"/>{busy ? "Opening match…" : "Play today’s " + leaguePrefix(league) + "game"}</button>
           <button className="circuitPractice" disabled={busy} onClick={practice}><Icon name="wrench"/>Practice field</button>
         </div>
         {error && <p className="error" role="alert">{error}</p>}

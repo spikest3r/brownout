@@ -2,9 +2,10 @@
 import React, {useEffect, useState} from "react";
 import {Icon, request} from "./ui";
 import {track} from "../lib/analytics.ts";
+import {LEAGUES, leaguePrefix, type League} from "../lib/leagues.ts";
 
 type Row = {rank: number; name: string; score: number; you: boolean};
-type Board = {scope: "today"; day: string; rows: Row[]; me: {rank: number; name: string; score: number} | null};
+type Board = {scope: "today"; day: string; league: League; rows: Row[]; me: {rank: number; name: string; score: number} | null};
 type Profile = {name: string | null; nextNameChangeAt: number | null};
 
 const NAME_KEY = "pit-name";
@@ -15,21 +16,23 @@ const saveName = (name: string) => {
   try { localStorage.setItem(NAME_KEY, name); } catch { /* private mode: the server still remembers the name */ }
 };
 
-// Home-screen board: today's top 10, with the player's own row highlighted.
-export function Leaderboard() {
-  const [board, setBoard] = useState<Board | null>(null);
+// Home-screen board: today's top 10 for one program, with the player's own row highlighted.
+export function Leaderboard({league}: {league: League}) {
+  const [loaded, setBoard] = useState<Board | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
     let live = true;
-    request<Board>("leaderboard")
+    request<Board>("leaderboard?league=" + league)
       .then(result => { if (live) { setBoard(result); setError(""); } })
       .catch(e => { if (live) setError((e as Error).message); });
     return () => { live = false; };
-  }, []);
+  }, [league]);
+  // Hide the previous program's scores while the next board loads.
+  const board = loaded?.league === league ? loaded : null;
 
   return <section className="leaderboard" aria-labelledby="leaderboardTitle">
     <h2 id="leaderboardTitle"><Icon name="trophy" size={18}/> Leaderboard</h2>
-    <p className="boardNote">Top scores for today’s match.</p>
+    <p className="boardNote">Top scores for today’s {leaguePrefix(league)}match.</p>
     {error && <p className="error" role="alert">{error}</p>}
     {!board && !error && <p className="boardNote">Loading…</p>}
     {board && board.rows.length === 0 && <p className="boardNote">No scores yet. Finish a match and post your score.</p>}
@@ -47,7 +50,7 @@ export function Leaderboard() {
 }
 
 // Results-screen form: posts this match's score under the device's name. Asks for a name the first time only.
-export function ScorePost({day}: {day: string}) {
+export function ScorePost({day, league}: {day: string; league: League}) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [name, setName] = useState("");
   const [editing, setEditing] = useState(false);
@@ -68,7 +71,7 @@ export function ScorePost({day}: {day: string}) {
     setBusy(true); setMessage("");
     try {
       // A player with no name sends the name with the score; the server claims it in the same request.
-      const result = await request<{board: Board}>("score/submit", profile?.name ? {day} : {day, name});
+      const result = await request<{board: Board}>("score/submit", profile?.name ? {day, league} : {day, league, name});
       setPosted(result.board);
       track("score_posted");
       setProfile(p => ({name: p?.name ?? name.trim(), nextNameChangeAt: p?.nextNameChangeAt ?? null}));
@@ -98,7 +101,7 @@ export function ScorePost({day}: {day: string}) {
 
   if (!profile) return <p className="postNote" role="status">Checking your name…</p>;
   if (posted?.me) return <div className="postDone" role="status">
-    <Icon name="check" size={18}/> Posted as <b>{posted.me.name}</b>. You’re #{posted.me.rank} today with {posted.me.score.toLocaleString("en-US")} pts.
+    <Icon name="check" size={18}/><span>Posted as <b>{posted.me.name}</b>. You’re #{posted.me.rank} on today’s {leaguePrefix(league)}board with {posted.me.score.toLocaleString("en-US")} pts.</span>
   </div>;
 
   const needsName = !profile.name || editing;
@@ -131,8 +134,10 @@ export function ScorePost({day}: {day: string}) {
 // Developer desk: browse one match day's scores, remove single entries, clear a day, or wipe everything.
 // Each destructive step needs a typed confirmation here, and the server checks the same text again.
 const NUKE_PHRASE = "NUKE EVERYTHING";
-type AdminEntry = {rank: number; name: string; nameKey: string; score: number};
+type AdminEntry = {league: League; rank: number; name: string; nameKey: string; score: number};
 type AdminBoard = {day: string; entries: AdminEntry[]; totalScores: number; totalPlayers: number};
+const entryKey = (entry: AdminEntry) => entry.league + "|" + entry.nameKey;
+const programName = (league: League) => LEAGUES.find(item => item.id === league)?.name ?? league;
 const loadAdminBoard = (day: string) => request<AdminBoard>("leaderboard/admin?day=" + encodeURIComponent(day));
 
 export function LeaderboardAdmin({today}: {today: string}) {
@@ -178,7 +183,7 @@ export function LeaderboardAdmin({today}: {today: string}) {
   }
   async function removeEntry(entry: AdminEntry) {
     setRemoving("");
-    await act(() => request("leaderboard/admin/remove", {day: date, nameKey: entry.nameKey}), `Removed ${entry.name} from ${date}.`);
+    await act(() => request("leaderboard/admin/remove", {day: date, league: entry.league, nameKey: entry.nameKey}), `Removed ${entry.name} from the ${programName(entry.league)} board for ${date}.`);
   }
   async function clearDay() {
     if (dayConfirm !== date) return;
@@ -202,15 +207,15 @@ export function LeaderboardAdmin({today}: {today: string}) {
       {board && board.entries.length === 0 && <p className="boardNote">No scores posted for {date}.</p>}
       {board && board.entries.length > 0 && <ol className="adminRows">
         {board.entries.map(entry => (
-          <li key={entry.nameKey}>
+          <li key={entryKey(entry)}>
             <span className="boardRank">{entry.rank}</span>
-            <span className="boardName">{entry.name}</span>
+            <span className="boardName">{entry.name} <small>{programName(entry.league)}</small></span>
             <span className="boardScore">{entry.score.toLocaleString("en-US")}</span>
-            {removing === entry.nameKey ? <span className="adminConfirm">
+            {removing === entryKey(entry) ? <span className="adminConfirm">
               <span>Remove {entry.name}?</span>
               <button type="button" className="dangerBtn" disabled={busy} onClick={() => removeEntry(entry)}>Yes, remove</button>
               <button type="button" className="textBtn" disabled={busy} onClick={() => setRemoving("")}>Cancel</button>
-            </span> : <button type="button" className="textBtn" disabled={busy} onClick={() => setRemoving(entry.nameKey)}>Remove</button>}
+            </span> : <button type="button" className="textBtn" disabled={busy} onClick={() => setRemoving(entryKey(entry))}>Remove</button>}
           </li>
         ))}
       </ol>}

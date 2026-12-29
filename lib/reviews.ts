@@ -1,7 +1,7 @@
 import { normalize, TIERS } from "./game.ts";
 import { expandAnswers } from "./expanded-answers.ts";
 import { matchAnswer } from "./match-answer.ts";
-import { seed } from "./seed.ts";
+import { allQuestions } from "./league-decks.ts";
 import { practice } from "./practice.ts";
 import type { Answer, Question, ReviewRow, ReviewedAnswer } from "./types.ts";
 
@@ -59,7 +59,7 @@ async function sourceBank(db:D1Database, row:ReviewRow) {
     const q:Question = JSON.parse(saved.published);
     if (q.prompt === row.prompt) return q;
   }
-  return seed.find(q=>q.prompt === row.prompt);
+  return allQuestions.find(q=>q.prompt === row.prompt);
 }
 
 export async function reviewApi(db:D1Database, method:string, url:URL, body:Record<string,unknown>) {

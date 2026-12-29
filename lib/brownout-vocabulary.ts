@@ -309,6 +309,17 @@ add([
   "Iceland;Austria;Greece;Cyprus;Ireland;Luxembourg;Poland;Romania;Hungary;Czechia|Czech Republic;Slovakia;Slovenia;Croatia;Serbia;Bulgaria;Estonia;Latvia;Lithuania;Ukraine",
   "Russia;Moldova;North Macedonia;Kazakhstan;Azerbaijan;Georgia;Armenia;Kyrgyzstan;Uzbekistan;Singapore;Thailand;Malaysia;Indonesia;Philippines;Vietnam;Pakistan;Bangladesh;Nepal;Sri Lanka;Hong Kong;Macau;Mongolia;Cambodia;Saudi Arabia;United Arab Emirates|UAE;Qatar;Bahrain;Oman;Kuwait;Jordan;Lebanon;Egypt;Morocco;Tunisia;Algeria;Nigeria;Kenya;Ghana;Uganda;Rwanda;Zimbabwe;Botswana;Namibia;Tanzania;Ethiopia;Argentina;Chile;Colombia;Peru;Uruguay;Paraguay;Ecuador;Bolivia;Costa Rica;Panama;Guatemala;Honduras;Jamaica;Dominican Republic;Puerto Rico;Trinidad and Tobago;El Salvador;Venezuela",
 ]);
+// What people call their own country, in Latin letters, and more countries with FRC teams.
+// https://www.thebluealliance.com/teams
+add([
+  "Name a country where a FIRST team could compete.",
+], [
+  "Brazil|Brasil;Mexico|México|Estados Unidos Mexicanos;Turkey|Türkiye|Turkiye Cumhuriyeti;Israel|Yisrael;China|Zhongguo|People's Republic of China|PRC;Japan|Nippon|Nihon;South Korea|Hanguk;Taiwan|Republic of China|Formosa;India|Bharat;New Zealand|Aotearoa;Netherlands|Nederland|The Netherlands;Germany|Deutschland",
+  "France|République Française;Spain|España;Italy|Italia;Belgium|België|Belgique;Switzerland|Schweiz|Suisse|Svizzera;Sweden|Sverige;Norway|Norge;Denmark|Danmark;Finland|Suomi",
+  "Austria|Österreich|Oesterreich;Greece|Hellas|Ellada;Cyprus|Kypros|Kıbrıs;Ireland|Éire;Iceland|Ísland;Poland|Polska;Romania|România;Hungary|Magyarország;Czechia|Česko|Česká republika;Slovakia|Slovensko;Slovenia|Slovenija;Croatia|Hrvatska;Serbia|Srbija;Bulgaria|Balgariya;Estonia|Eesti;Latvia|Latvija;Lithuania|Lietuva;Ukraine|Ukraina",
+  "North Macedonia|Macedonia;Kazakhstan|Qazaqstan;Azerbaijan|Azərbaycan;Armenia|Hayastan;Georgia|Sakartvelo;Vietnam|Viet Nam;Philippines|Pilipinas;Morocco|Maroc;Tunisia|Tunisie;Algeria|Algérie;Peru|Perú;Panama|Panamá;Dominican Republic|República Dominicana;Bosnia and Herzegovina|Bosnia|Bosnia-Herzegovina|Bosna i Hercegovina;Kosovo|Kosova;Ivory Coast|Côte d'Ivoire",
+  "Afghanistan;Libya;Syria;Lesotho;Gambia|The Gambia;Chad;Comoros;Tonga;Papua New Guinea|PNG;Micronesia|Federated States of Micronesia;Barbados;Belize;Suriname;Saint Kitts and Nevis|St. Kitts and Nevis|Saint Kitts",
+]);
 
 add([
   "Name a common part in a robot drivetrain.",
@@ -762,7 +773,7 @@ add([
 add([
   "Name an official 2026 FRC district or district region.",
 ], [
-  "FIRST California|FCA district|california district|CA district;FIRST Wisconsin|FWI|wisconsin district;FIRST in Michigan|michigan district|fim district;FIRST Canada - Ontario|ontario district|FIRST Ontario district;FIRST Chesapeake|chesapeake district;FIRST Mid-Atlantic|mid atlantic robotics|mid atlantic district;FIRST North Carolina|first in nc|north carolina district;FIRST In Texas|texas district",
+  "FIRST California|FCA district|FCA|california district|CA district;FIRST Wisconsin|FWI|WIN|WIN district|wisconsin district;FIRST in Michigan|michigan district|fim district;FIRST Canada - Ontario|ontario district|ONT district|FIRST Ontario district;FIRST Chesapeake|chesapeake district|CHS district|FCH;FIRST Mid-Atlantic|mid atlantic robotics|mid atlantic district;FIRST North Carolina|first in nc|north carolina district;FIRST In Texas|texas district",
   "FIRST Indiana Robotics|indiana district;FIRST South Carolina|south carolina district;New England|new england district;Peachtree|peachtree district;Pacific Northwest|pacific northwest district",
 ]);
 
