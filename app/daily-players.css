@@ -1,0 +1,40 @@
+.dailyPlayers{margin-bottom:16px}
+.dailyToggle,.dailyTools,.dailyPager,.dailyMetric{display:flex;align-items:center;gap:12px}
+.dailyToggle{width:100%;padding:18px 22px;background:transparent;border:0;color:var(--ps-ink);text-align:left;flex-wrap:wrap}
+.dailyToggle strong{font:700 26px/1.1 var(--ps-stencil)}
+.dailyToggle span:last-child{margin-left:auto}
+.dailyBody{padding:0 22px 20px}
+.dailyTools{flex-wrap:wrap;margin-bottom:16px}
+.dailyTools>div{border:1px solid var(--ps-ink);border-radius:5px;overflow:hidden;display:flex}
+.dailyTools>div button{padding:9px 14px;background:transparent;border:none;color:var(--ps-ink)}
+.dailyTools button[aria-pressed=true]{background:var(--ps-ink);color:var(--ps-panel)}
+.dailyPlayers .dailyTools label{flex-direction:row;align-items:center;margin-left:auto}
+.dailyPlayers .dailyTools input{width:auto}
+.dailyTable{max-height:395px;overflow:auto;border-block:1px solid var(--ps-ink)}
+.dailyTable table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+.dailyTable th,.dailyTable td{text-align:right;padding:10px;border-bottom:1px solid var(--ps-line)}
+.dailyTable th:first-child{text-align:left;width:25%;font-weight:500}
+.dailyTable th:last-child{width:34%}
+.dailyTable thead th{position:sticky;top:0;background:var(--ps-panel-raised);font-weight:600}
+.dailyMetric span{flex:1;background:var(--ps-panel-raised);border-radius:2px}
+.dailyTable small{color:var(--ps-muted);font-size:12px}
+.dailyMetric i{display:block;background:var(--ps-accent);height:12px;border-radius:2px}
+.dailyMetric b{min-width:6ch}
+.dailyPager{justify-content:space-between;margin:10px 0;font-size:14px}
+.dailyPager button:disabled{opacity:.45;cursor:default}
+.dailyBody>p{font-size:14px;color:var(--ps-muted);margin:6px 0 0;line-height:1.5}
+@media(max-width:650px){
+ .dailyToggle{padding:16px;gap:7px}
+ .dailyBody{padding:0 12px 14px}
+ .dailyPlayers .dailyTools label{margin:0}
+ .dailyTable td,.dailyTable th{padding:9px 4px;font-size:13px}
+ .dailyTable th:first-child{width:22%}
+ .dailyTable th:last-child{width:21%}
+ .dailyMetric span{display:none}
+ .dailyMetric{justify-content:flex-end}
+ .dailyTable small{font-size:11px}
+ .dailyTable th,.dailyTable td{font-size:12px;padding:8px 2px}
+ .dailyPager{font-size:12px;gap:4px;flex-wrap:wrap}
+ .dailyMetric{gap:3px}
+ .dailyTools>div button{padding:8px;font-size:13px}
+}

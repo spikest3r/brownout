@@ -4,7 +4,7 @@
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { seed } from "../lib/seed.ts";
-import { normalize, validateBank, TIERS } from "../lib/game.ts";
+import { MAX_ANSWERS, normalize, validateBank, TIERS } from "../lib/game.ts";
 import { expandAnswers, hasHandAdditions } from "../lib/expanded-answers.ts";
 import { generated } from "../lib/generated-answers.ts";
 import type { Question } from "../lib/types.ts";
@@ -14,7 +14,6 @@ type Entry = [string, number, ...string[]];
 
 const OUT = fileURLToPath(new URL("../lib/generated-answers.ts", import.meta.url));
 const PACE_MS = 6000;
-const MAX_ANSWERS = 250;
 const MAX_ALIASES = 30;
 
 const args = process.argv.slice(2);

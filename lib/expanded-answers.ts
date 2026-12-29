@@ -1,4 +1,5 @@
-import { normalize } from "./game.ts";
+import { MAX_ANSWERS, normalize } from "./game.ts";
+import { supplements } from "./brownout-catalog.ts";
 import { generated } from "./generated-answers.ts";
 import type { Question } from "./types.ts";
 
@@ -230,30 +231,80 @@ export function hasHandAdditions(prompt: string): boolean {
   return Object.hasOwn(additions, prompt);
 }
 
-// Hand-written supplements come first, so they win over generated entries on conflicts.
+// A starter bank is expanded on the server. Keep hand-edited rounds exact, including
+// deletions. Resolve every alias back to its original answer before adding new forms.
 export function expandAnswers(q: Question): Question {
-  const extra=[...(additions[q.prompt]??[]),...(Object.hasOwn(generated,q.prompt)?generated[q.prompt]:[])];
-  if(!extra.length) return q;
-  const answers=q.answers.map(a=>({...a,aliases:[...a.aliases]}));
-  const used=new Set(answers.flatMap(a=>[a.name,...a.aliases].map(normalize)));
-  const byName=new Map(answers.map(a=>[normalize(a.name),a]));
-  for(const [name,tier,...aliases] of extra){
-    const key=normalize(name),target=byName.get(key);
-    const freshSeen=new Set();
-    const fresh=aliases.filter(alias=>{
-      const spelling=normalize(alias);
-      if(used.has(spelling)||freshSeen.has(spelling)||spelling===key)return false;
-      freshSeen.add(spelling);return true;
-    });
-    if(target){
-      const room=Math.max(0,30-target.aliases.length);
-      target.aliases.push(...fresh.slice(0,room));
-      for(const alias of fresh.slice(0,room))used.add(normalize(alias));
-    }else if(!used.has(key) && answers.length<250){
-      const answer={name,tier,aliases:fresh.slice(0,30)};
-      answers.push(answer);byName.set(key,answer);
-      used.add(key);for(const alias of answer.aliases)used.add(normalize(alias));
-    }
+  if (q.answersExplicit) return q;
+  const { extras, curated, family } = supplements(q);
+  const hand = Object.hasOwn(additions, q.prompt) ? additions[q.prompt] : [];
+  const automatic = !curated && Object.hasOwn(generated, q.prompt) ? generated[q.prompt] : [];
+  if (!hand.length && !automatic.length && !extras.length) return q;
+
+  const answers = q.answers.map(a => ({ ...a, aliases: [...a.aliases] }));
+  const owners = new Map(answers.flatMap(a => [a.name, ...a.aliases].map(s => [normalize(s), a] as const)));
+  function alias(answer: Question["answers"][number], value: string) {
+    const key = normalize(value);
+    if (!key || owners.has(key) || value.length > 100 || answer.aliases.length >= 30) return;
+    answer.aliases.push(value);
+    owners.set(key, answer);
   }
-  return {...q,answers};
+  for (const [name, tier, ...aliases] of [...hand, ...automatic, ...extras]) {
+    const key = normalize(name);
+    let target = owners.get(key);
+    if (!target) {
+      if (answers.length >= MAX_ANSWERS) continue;
+      target = { name, tier, aliases: [] };
+      owners.set(key, target);
+      answers.push(target);
+    }
+    for (const value of aliases) alias(target, value);
+  }
+
+  // Only omit a known head noun on a prompt asking specifically for that noun.
+  const noun = headNouns.get(family);
+  const check = family === "Name a pre-match robot check.";
+  const spare = family === "Name an item a pit crew should pack for competition.";
+  for (const a of answers) {
+    const name = a.name.toLowerCase();
+    if (noun) {
+      const suffix = " " + noun;
+      if (name.endsWith(suffix)) {
+        const short = name.slice(0, -suffix.length);
+        if (short.length >= 3 && !/^\d+$/.test(short)) alias(a, short);
+      } else if (!name.includes(noun) && !/\d/.test(name)) {
+        alias(a, name + suffix);
+      }
+    }
+    if (q.category === "Awards") {
+      const short = name.replace(/^first /, "").replace(/ award$/, "");
+      alias(a, short);
+      alias(a, short + " award");
+      alias(a, "FIRST " + short + " award");
+    }
+    if (check) {
+      alias(a, "check " + name);
+      alias(a, "check the " + name);
+      alias(a, "checking " + name);
+      alias(a, name + " check");
+    }
+    if (spare && !name.startsWith("spare ")) alias(a, "spare " + name);
+    if (name.includes("aluminum")) alias(a, name.replace("aluminum", "aluminium"));
+    if (name.includes("color")) alias(a, name.replace("color", "colour"));
+    if (name.includes("fiber")) alias(a, name.replace("fiber", "fibre"));
+    if (name.includes("center")) alias(a, name.replace("center", "centre"));
+  }
+  return { ...q, answers };
 }
+
+const headNouns = new Map([
+  ["Name a drill bit or driver bit you could use in a robotics workshop.", "bit"],
+  ["Name a type of bearing.", "bearing"],
+  ["Name a type of 3D printer filament.", "filament"],
+  ["Name a type of gear.", "gear"],
+  ["Name a screw drive shape.", "drive"],
+  ["Name a common CAD sketch constraint.", "constraint"],
+  ["Name a type of wheel used on a mobile robot.", "wheel"],
+  ["Name a drivetrain layout or wheel arrangement.", "drive"],
+  ["Name a type of robot wheel.", "wheel"],
+  ["Name a kind of motor used in robotics.", "motor"],
+]);

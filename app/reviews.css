@@ -1,0 +1,29 @@
+.reviewDesk {margin-bottom:24px;overflow-wrap:anywhere}
+.reviewToggle,.reviewTools,.reviewActions,.reviewNav {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.reviewToggle {width:100%;padding:18px 22px;color:var(--ps-ink);background:transparent;border:none;text-align:left}
+.reviewToggle strong {font:700 26px/1.1 var(--ps-stencil)}
+.reviewToggle span:last-child,.reviewNav button:first-of-type {margin-left:auto}
+.reviewBody {padding:0 22px 18px}
+.reviewBody>p {margin:0 0 16px;line-height:1.45}
+.reviewTools {margin-bottom:16px}
+.reviewTools>div {display:flex;border:1px solid var(--ps-ink);border-radius:6px;overflow:hidden}
+.reviewTools>div button {background:transparent;text-transform:capitalize;padding:10px;color:inherit;border:0}
+.reviewTools button[aria-pressed=true] {background:var(--ps-ink);color:var(--ps-panel)}
+.reviewDesk .reviewTools input {flex:1 1 220px}
+.reviewDesk select {width:auto;max-width:100%}
+.reviewItem {display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,auto);gap:12px;align-items:center;padding:18px 0;border-top:1px solid var(--ps-ink)}
+.reviewItem h3 {margin:5px 0;font-size:16px;line-height:1.35}
+.reviewItem small {display:block;color:var(--ps-muted);font-size:13px}
+.reviewGuess {display:block;font:600 19px/1.4 var(--ps-mono);margin:8px 0;white-space:pre-wrap}
+.reviewActions {justify-content:flex-end;max-width:470px}
+.reviewActions .primary,.reviewActions .secondary {font-size:16px;min-height:40px;padding:8px 14px}
+.reviewActions>div {max-width:210px}
+.reviewDesk button:disabled {opacity:.48;cursor:default}
+.reviewNav {border-top:1px solid var(--ps-ink);padding-top:12px}
+@media(max-width:850px){
+ .reviewItem {grid-template-columns:minmax(0,1fr)}
+ .reviewActions {justify-content:flex-start}
+ .reviewToggle {padding:16px}
+ .reviewBody {padding:0 14px 14px}
+ .reviewTools>div button {padding:9px 7px;font-size:13px}
+}

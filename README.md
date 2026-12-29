@@ -4,7 +4,8 @@ Brownout is an independent pixel-art naming game for FLL, FTC, FRC and makers. P
 
 ## Features
 
-- **Daily match:** five prompts per day, rotating automatically through a built-in bank of 213 starter questions.
+- **Daily match:** five prompts per day, rotating automatically through a built-in bank of starter questions.
+- **Programs:** play a mix of everything, or only FRC, FTC, or FLL questions.
 - **Leaderboard:** post your daily score under a name, then see today's top 10 on the title screen.
 - **Match archive:** replay any match from the last 30 days.
 - **Replays:** after a match, **Replay this match** starts the same questions with a fresh score. Set `REPLAY_ENABLED` to `false` in `lib/game.ts` to turn it off.
@@ -68,12 +69,21 @@ Or set it in the dashboard under your Worker's **Settings → Variables and Secr
 npx wrangler d1 export pit-shift --remote --output backup.sql
 ```
 
+## Programs
+
+Players choose **All**, **FRC**, **FTC**, or **FLL** on the title screen. The choice is remembered on the device.
+
+- Each program has its own daily match, archive, replays, scorecard, and leaderboard. **All** is the original mixed match.
+- `lib/league-decks.ts` decides which starter prompts suit each program and builds the rotations. A match never uses two versions of the same question.
+- `lib/regional-questions.ts` asks FRC players for regional events, host cities, and teams around the world. The lists are in `lib/regional-data.ts`, based on event and team records from [The Blue Alliance](https://www.thebluealliance.com). Add new events, cities, and teams there each season.
+- `lib/program-questions.ts` holds the other questions written for a program. Neither file is part of the **All** rotation, because adding prompts there would change every past and future daily match.
+
 ## Leaderboard
 
 - After a daily match, the results screen lets the player post their score. The first post asks for a name: 3–16 letters, numbers, spaces, `-` or `_`. Names are unique, ignoring case and punctuation. A basic profanity and impersonation filter applies; its lists are in `lib/names.ts`.
 - A player is identified by a cookie on their device. No account or login is needed. Clearing cookies starts a new player.
 - A name can be changed once every 24 hours. Scores stay with the player.
-- The title screen shows the top 10 for today's match.
+- The title screen shows the top 10 for today's match in the chosen program. A player can post one score per program each day.
 - Scores are computed on the server from the saved match. The browser never sends a score.
 
 ## Developer desk
@@ -86,7 +96,8 @@ Open `/developer` and enter the passcode. Pick **Today**, **Tomorrow**, or a cal
 - To give an answer synonyms, write them as a group: `Torx bit | star bit | star`. The first name is shown on the scorecard.
 - **Save draft** keeps your edits. **Publish question** makes the round live on the selected date.
 - Days without a published question use the rotating starter prompts.
-- The **Question bank** lists all 213 starter prompts, with their answers and aliases. **Load into Qxx draft** copies one into the selected slot.
+- The desk schedules the **All** match. FRC, FTC, and FLL matches always use their own rotation. Rejected answers from every program appear in the review list.
+- The **Question bank** lists every starter prompt for all programs, with their answers and aliases. **Load into Qxx draft** copies one into the selected slot.
 
 Locking the desk, or waiting four hours, ends the session.
 
@@ -94,13 +105,13 @@ Locking the desk, or waiting four hours, ends the session.
 
 The desk also shows **Leaderboard settings** for any match date, with the scores posted for it. Each action needs a typed confirmation, and the server checks it too:
 
-- **Remove** deletes one player’s score for that date.
-- **Clear** deletes every score for one date. Type the date to enable it.
+- **Remove** deletes one player’s score for that date and program.
+- **Clear** deletes every score for one date, in all programs. Type the date to enable it.
 - **Nuke everything** deletes all scores on every date and all player names, so the names become free. Type `NUKE EVERYTHING`, tick the checkbox, then confirm in the browser prompt. Match questions and past runs are kept.
 
 ### How answers are matched
 
-Matching ignores case, spacing, punctuation, and accents. Close spellings, letter swaps, and reordered words produce a "Did you mean…?" suggestion. Confirming a suggestion scores it like a normal answer. Matches use the latest published answer bank on the player's next guess. If a visible prompt is replaced, the player is asked to answer the new question. Completed rounds keep the scores they earned.
+Matching ignores case, spacing, punctuation, and accents, so `Şanlıurfa` and `Sanliurfa` are the same answer. Close spellings, letter swaps, and reordered words produce a "Did you mean…?" suggestion. Confirming a suggestion scores it like a normal answer. Matches use the latest published answer bank on the player's next guess. If a visible prompt is replaced, the player is asked to answer the new question. Completed rounds keep the scores they earned.
 
 ## Scripts
 

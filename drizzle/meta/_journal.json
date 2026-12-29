@@ -22,6 +22,34 @@
       "when": 1795862141772,
       "tag": "0002_military_wildside",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798464165590,
+      "tag": "0003_answer_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798510768214,
+      "tag": "0004_daily_players",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1798511347682,
+      "tag": "0005_match_activity",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1798564863261,
+      "tag": "0006_league_scores",
+      "breakpoints": true
     }
   ]
 }

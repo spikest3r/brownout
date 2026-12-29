@@ -1,7 +1,7 @@
-import { normalize } from "./game.ts";
+import { fold, normalize } from "./game.ts";
 import type { Answer } from "./types.ts";
 
-const orderedWords = (value: string): string => value.normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g, "").match(/[a-z0-9]+/g)?.sort().join(" ") || "";
+const orderedWords = (value: string): string => fold(value).match(/[a-z0-9]+/g)?.sort().join(" ") || "";
 
 function phraseDistance(inputWords: string[], spelling: string): number {
   const remaining = inputWords.filter(word => !["a", "an", "the"].includes(word));
@@ -56,12 +56,93 @@ export interface MatchResult {
   suggestions?: string[];
 }
 
-export function matchAnswer(answers: Answer[], input: unknown): MatchResult {
+// Match a complete activity to its object, never an arbitrary substring.
+// The action label keeps "starting a team" separate from "mentoring a team".
+const actions: [string, RegExp, RegExp?][] = [
+  ["host", /^(?:host(?:ing)?|organi[sz](?:e|ing)|hold(?:ing)?|run(?:ning)?|put(?:ting)? on|plan(?:ning)?)\s+/, /\b(?:scrimmages?|tournaments?|events?|competitions?|workshops?|camps?|seminars?|webinars?|classes|class|sessions?|drives?|fundraisers?|fairs?|festivals?|open houses?|meetings?|demos?|demonstrations?|presentations?|stem nights?|outreach days?)$/],
+  ["wear", /^(?:wear(?:ing)?|put(?:ting)? on)\s+/, /\b(?:glasses|goggles|protection|gloves|masks?|helmets?|shields?|shoes|boots|ppe)$/],
+  ["check", /^(?:check(?:ing)?|inspect(?:ing)?|verify|verifying)\s+/],
+  ["mentor", /^(?:mentor(?:ing)?|coach(?:ing)?)\s+/, /\b(?:teams?|students?|rookies?|fll|ftc|clubs?)$/],
+  ["start", /^(?:start(?:ing)?|found(?:ing)?|creat(?:e|ing))\s+/, /\b(?:teams?|clubs?|programs?|chapters?)$/],
+  ["give", /^(?:giv(?:e|ing)|deliver(?:ing)?)\s+/, /\b(?:demos?|demonstrations?|presentations?|talks?)$/],
+  ["attend", /^(?:attend(?:ing)?|participat(?:e|ing) in|tak(?:e|ing) part in)\s+/],
+  ["perform", /^(?:perform(?:ing)?|conduct(?:ing)?|do(?:ing)?|carry(?:ing)? out)\s+/],
+  ["use", /^(?:use|using|utili[sz](?:e|ing))\s+/],
+];
+
+function responseText(input: string) {
+  return input.trim().toLowerCase()
+    .replace(/[.!?]+$/, "")
+    .replace(/^(?:i(?:'d| would) (?:say|use|pick)|my answer is)\s+/, "")
+    .replace(/^(?:a|an|the)\s+/, "");
+}
+
+// "Team 6989", "FRC Team #6989", and "Team Kaiser" mean the same as "6989" and "Kaiser".
+const withoutTeam = (text: string): string => normalize(
+  text.replace(/^(?:frc|ftc|team|number|no\b|[\s#.])+(?=\d)/, "").replace(/^team\s+/, ""));
+
+function activity(text: string) {
+  for (const [action, prefix, nouns] of actions) {
+    if (!prefix.test(text)) continue;
+    const object = text.replace(prefix, "").replace(/^(?:a|an|the)\s+/, "");
+    if (nouns && !nouns.test(object)) continue;
+    if (object.length < 3 || /^\d+$/.test(normalize(object)) ||
+        /^(?:no|not|never|without|nothing|anything|something|it|the|a|an)\b/.test(object)) continue;
+    return { action, object, implied: !!nouns || action === "use" };
+  }
+}
+
+function spokenForms(cleaned: string) {
+  const forms = new Set<string>();
+  const word = normalize(cleaned);
+  if (!word || /^\d+$/.test(word)) return forms;
+  forms.add(word);
+  if (/[^s]s$/.test(word) && word.length > 3 && !/(?:us|is|ics|ous)$/.test(word)) {
+    forms.add(word.slice(0, -1));
+    if (/(?:ches|shes|xes|sses)$/.test(word)) forms.add(word.slice(0, -2));
+    if (/ies$/.test(word)) forms.add(word.slice(0, -3) + "y");
+  } else if (word.length >= 3 && /[a-z]$/.test(word)) {
+    forms.add(word + "s");
+    if (word.endsWith("y")) forms.add(word.slice(0, -1) + "ies");
+  }
+  return forms;
+}
+
+export function matchAnswer(answers: Answer[], input: unknown, conversational = false): MatchResult {
   if (typeof input !== "string" || input.length > 120) return {};
   const guess = normalize(input);
   if (!guess) return {};
-  const exact = answers.find(a => [a.name, ...a.aliases].some(s => normalize(s) === guess));
-  if (exact) return { answer: exact };
+  const text = conversational ? responseText(input) : "";
+  const forms = spokenForms(text);
+  const teamless = withoutTeam(text);
+  let team: Answer | undefined;
+  const phrase = conversational ? activity(text) : undefined;
+  const objects = phrase && spokenForms(phrase.object);
+  const alternatives = new Set<Answer>();
+  const related = new Set<Answer>();
+  for (const answer of answers) {
+    for (const spelling of [answer.name, ...answer.aliases]) {
+      const term = normalize(spelling);
+      if (term === guess) return { answer };
+      if (!conversational) continue;
+      if (term === teamless) team ??= answer;
+      if (forms.has(term)) alternatives.add(answer);
+      if (phrase?.implied && objects?.has(term)) related.add(answer);
+      if (!spelling.includes(" ")) continue;
+      const stored = activity(responseText(spelling));
+      if (!stored) continue;
+      const object = normalize(stored.object);
+      if (forms.has(object) || (phrase?.action === stored.action && objects?.has(object))) {
+        related.add(answer);
+      }
+    }
+  }
+  if (team) return { answer: team };
+  if (alternatives.size === 1) return { answer: [...alternatives][0] };
+  if (!alternatives.size && related.size === 1) return { answer: [...related][0] };
+  if (!alternatives.size && related.size > 1) {
+    return related.size <= 3 ? { suggestions: [...related].map(a => a.name) } : {};
+  }
   if (guess.length < 3 || /^\d+$/.test(guess)) return {};
 
   const words = orderedWords(input);

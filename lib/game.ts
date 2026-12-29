@@ -13,8 +13,14 @@ export const TIERS: Tier[] = [
 
 export const CATEGORIES: string[] = ["Toolbox","Mechanisms","Electronics","Software","Game history","Fabrication","Pit crew","FIRST","Teams","Awards","Geography"];
 
-export const normalize = (s: unknown): string =>
-  String(s ?? "").normalize("NFKD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+export const MAX_ANSWERS = 1000;
+// Letters that Unicode does not split into a base letter and an accent. Without this
+// map they would be deleted, so "Şanlıurfa" and "Łódź" would lose letters.
+const LETTERS: Record<string, string> = {ı:"i",ø:"o",ł:"l",đ:"d",ð:"d",ħ:"h",ŧ:"t",ß:"ss",æ:"ae",œ:"oe",þ:"th"};
+// Most answers are plain ASCII, and checking one compares thousands of spellings.
+export const fold = (s: string): string => /^[\x20-\x7e]*$/.test(s) ? s.toLowerCase() :
+  s.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[ıøłđðħŧßæœþ]/g,c=>LETTERS[c]);
+export const normalize = (s: unknown): string => fold(String(s ?? "")).replace(/[^a-z0-9]/g,"");
 
 export function dayOf(date: Date = new Date()): string {
   const p = new Intl.DateTimeFormat("en-US",{timeZone:"America/Los_Angeles",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(date);
@@ -27,7 +33,7 @@ export function dayOf(date: Date = new Date()): string {
 export function validateBank(q: any): Question {
   if(!q||typeof q.prompt!=="string"||q.prompt.trim().length<6||q.prompt.length>240)throw Error("Use a prompt between 6 and 240 characters.");
   if(!CATEGORIES.includes(q.category))throw Error("Choose a category.");
-  if(!Array.isArray(q.answers)||q.answers.length<1||q.answers.length>250)throw Error("Include 1–250 accepted answers.");
+  if(!Array.isArray(q.answers)||q.answers.length<1||q.answers.length>MAX_ANSWERS)throw Error("Include 1–"+MAX_ANSWERS+" accepted answers.");
   const seen = new Set<string>();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- external JSON, narrowed field by field below
   const answers: Answer[] = q.answers.map((a: any) => {

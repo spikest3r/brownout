@@ -1,0 +1,3 @@
+import type { Question } from "./types.ts";
+const practiceBank: [string, number, ...string[]][] = [["Wrench",0,"spanner","open end wrench","open ended wrench"],["Socket wrench",1,"socket","ratchet","ratchet wrench"],["Adjustable wrench",1,"crescent wrench","adjustable spanner"],["Nut driver",2,"nutdriver"],["Box-end wrench",2,"ring spanner","box wrench","combination wrench"],["Torque wrench",3,"torque spanner"],["Crowfoot wrench",4,"crows foot wrench","crowfoot"],["Impact wrench",2,"impact gun"],["Pliers",0,"locking pliers","adjustable pliers"]];
+export const practice: Question = {prompt:"Name a tool that can turn a hex nut.",category:"Pit crew",answers:practiceBank.map(([name,tier,...aliases])=>({name,tier,aliases}))};
