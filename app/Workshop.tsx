@@ -2,7 +2,7 @@
 import React,{useEffect,useMemo,useState,type CSSProperties} from "react";
 import {TIERS,CATEGORIES,validateBank} from "../lib/game.ts";
 import {formatAnswerBoxes,parseAnswerBoxes} from "../lib/bulk-answers.ts";
-import {seed} from "../lib/seed.ts";
+import {allQuestions} from "../lib/league-decks.ts";
 import {expandAnswers} from "../lib/expanded-answers.ts";
 import {Icon,request,pad} from "./ui";
 import {DailyPlayers} from "./DailyPlayers";
@@ -25,9 +25,9 @@ export default function Workshop(){
  const [dirty,setDirty]=useState(false),[busy,setBusy]=useState(false),[msg,setMsg]=useState(""),[error,setError]=useState("");
  const answers=useMemo<Answer[]>(()=>form?parseAnswerBoxes(form.boxes):[],[form]);
  const phraseCount=useMemo(()=>answers.reduce((n,a)=>n+1+a.aliases.length,0),[answers]);
- const selectedBank=useMemo(()=>expandAnswers(seed[bankIndex]),[bankIndex]);
+ const selectedBank=useMemo(()=>expandAnswers(allQuestions[bankIndex]),[bankIndex]);
  const bankPhrases=selectedBank.answers.reduce((n,a)=>n+1+a.aliases.length,0);
- const bankMatches=useMemo(()=>seed.map((q,i)=>({q,i})).filter(({q})=>(q.prompt+" "+q.category).toLowerCase().includes(bankQuery.trim().toLowerCase())),[bankQuery]);
+ const bankMatches=useMemo(()=>allQuestions.map((q,i)=>({q,i})).filter(({q})=>(q.prompt+" "+q.category).toLowerCase().includes(bankQuery.trim().toLowerCase())),[bankQuery]);
 
  function pick(data: Row[], n: number){
    setSlot(n);setForm(toForm(data[n].draft));setDirty(false);setMsg("");setError("");
@@ -78,7 +78,7 @@ export default function Workshop(){
  return <main className="devPage">
    <div className="devTop"><Link href="/" className="devBrand"><Icon name="bolt"/>Brownout</Link>{access?.editor&&<button className="textBtn" onClick={logout} disabled={busy}>Lock desk</button>}</div>
    {!access?.editor?<section className="lockCard panel"><Icon name="toolbox" size={36}/><h1>Developer desk</h1><p>Enter the team passcode to edit the daily matches.</p><form onSubmit={login}><label htmlFor="passcode">Developer passcode</label><input id="passcode" autoComplete="current-password" type="password" required maxLength={160} value={pass} onChange={e=>setPass(e.target.value)}/><button className="primary" disabled={busy||!access}>{busy?"Checking…":"Unlock desk"}</button></form>{error&&<p role="alert" className="error">{error}</p>}</section>:
-   <><section className="deskTitle"><h1>Developer desk</h1><p>Today shows five scheduled rounds. Browse all {seed.length} starter questions in the library below.</p></section>
+   <><section className="deskTitle"><h1>Developer desk</h1><p>Schedule the five rounds of the All match here. FRC, FTC, and FLL matches run on their own rotation. Browse all {allQuestions.length} starter questions in the library below.</p></section>
    <DailyPlayers today={access.day}/>
    <AnswerReviews/>
    {!form?<p role="status">{error||"Loading the match schedule…"}</p>:<div className="deskGrid">
@@ -86,10 +86,10 @@ export default function Workshop(){
        <label>Match date · Pacific<input type="date" value={date} disabled={busy} onChange={e=>switchDate(e.target.value)}/></label>
        <div className="dayShortcuts">{[["Today",access.day],["Tomorrow",nextDate(access.day)]].map(([name,d])=><button type="button" key={name} className={date===d?"on":""} disabled={busy} onClick={()=>switchDate(d)}>{name}</button>)}</div>
        <div className="slotList">{rows.map((r,i)=><button key={i} disabled={busy} aria-pressed={slot===i} title={r.draft.prompt} className={slot===i?"on":""} onClick={()=>{if(slot!==i&&canSwitch())pick(rows,i)}}><b>Q{pad(i+1)}</b><span>{r.draft.category}<small>{r.hasDraft?"Draft":r.source}</small></span></button>)}</div>
-       <div className="bankBrowser"><h3>Question bank · {seed.length}</h3><p>Search every starter prompt, including FIRST teams, awards, geography and robot engineering.</p>
-         <label htmlFor="bank-search">Find a question<input id="bank-search" type="search" value={bankQuery} placeholder="Search topics or categories" onChange={e=>{const term=e.target.value;setBankQuery(term);const first=seed.findIndex(q=>(q.prompt+" "+q.category).toLowerCase().includes(term.trim().toLowerCase()));if(first>=0&&!(seed[bankIndex].prompt+" "+seed[bankIndex].category).toLowerCase().includes(term.trim().toLowerCase()))setBankIndex(first)}}/></label>
+       <div className="bankBrowser"><h3>Question bank · {allQuestions.length}</h3><p>Search every starter prompt, including FIRST teams, awards, geography and robot engineering.</p>
+         <label htmlFor="bank-search">Find a question<input id="bank-search" type="search" value={bankQuery} placeholder="Search topics or categories" onChange={e=>{const term=e.target.value;setBankQuery(term);const first=allQuestions.findIndex(q=>(q.prompt+" "+q.category).toLowerCase().includes(term.trim().toLowerCase()));if(first>=0&&!(allQuestions[bankIndex].prompt+" "+allQuestions[bankIndex].category).toLowerCase().includes(term.trim().toLowerCase()))setBankIndex(first)}}/></label>
          <label htmlFor="bank-question">Question<select id="bank-question" value={bankIndex} disabled={!bankMatches.length} onChange={e=>setBankIndex(Number(e.target.value))}>
-           {[...new Set(seed.map(q=>q.category))].map(category=><optgroup key={category} label={category}>{bankMatches.filter(({q})=>q.category===category).map(({q,i})=><option key={i} value={i}>{q.prompt}</option>)}</optgroup>)}
+           {[...new Set(allQuestions.map(q=>q.category))].map(category=><optgroup key={category} label={category}>{bankMatches.filter(({q})=>q.category===category).map(({q,i})=><option key={i} value={i}>{q.prompt}</option>)}</optgroup>)}
          </select></label>
          {!bankMatches.length&&<p>No matching prompts. Try another search.</p>}
          <p className="bankCount">{selectedBank.answers.length} named answers · {bankPhrases} accepted phrases</p>

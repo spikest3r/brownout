@@ -242,6 +242,12 @@ button[aria-busy="true"]::before {
 .coverKicker { margin: 0 0 var(--ps-space-5); }
 .coverCopy p { max-width: 34ch; margin: 0 0 var(--ps-space-6); color: var(--ps-muted); font-size: 18px; line-height: 1.55; text-wrap: pretty; }
 .coverCopy p.error { margin-top: var(--ps-space-3); font-size: 14px; }
+.programPicker { display: inline-flex; margin: 0 0 var(--ps-space-5); border: 1px solid var(--ps-ink); border-radius: var(--ps-radius-control); background: var(--ps-panel); }
+.programPicker button { min-width: 60px; min-height: 44px; padding: 8px 14px; border: 0; border-left: 1px solid var(--ps-line-strong); border-radius: 0; background: none; color: var(--ps-muted); font: 500 15px var(--ps-mono); transition: background-color 150ms var(--ps-ease), color 150ms var(--ps-ease); }
+.programPicker button:first-child { border-left: 0; }
+.programPicker button:hover { background: var(--ps-panel-raised); color: var(--ps-ink); }
+.programPicker button[aria-pressed="true"] { background: var(--ps-ink); color: var(--ps-panel); }
+.sheet .programPicker { margin: var(--ps-space-5) 0 0; }
 .coverButtons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .circuitPlay, .circuitPractice { min-height: 48px; padding: 12px 20px; }
 
