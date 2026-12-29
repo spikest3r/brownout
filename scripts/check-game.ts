@@ -10,6 +10,7 @@ import { seed,starter } from "../lib/seed.ts";
 import { expandAnswers } from "../lib/expanded-answers.ts";
 import { allQuestions, fllTopics, ftcTopics, leagueDeck, poolFor, topicOf } from "../lib/league-decks.ts";
 import { programQuestions } from "../lib/program-questions.ts";
+import { regionalQuestions } from "../lib/regional-questions.ts";
 import type { Question } from "../lib/types.ts";
 import { FINISH, locateRobot, venues } from "../lib/circuit.ts";
 
@@ -41,7 +42,7 @@ assert(seed.every(q=>q.answers.length>=10&&q.answers.length<=250));
 const cycle=Array.from({length:seed.length},(_,n)=>starter(new Date(Date.parse("2026-11-21")+Math.floor(n/5)*86400000).toISOString().slice(0,10))[n%5].prompt);
 assert.equal(new Set(cycle).size,seed.length,"A full rotation should visit each question once before repeating.");
 // Program matches: valid banks, full rotations, and no match that asks one topic twice.
-for (const { question } of programQuestions) {
+for (const { question } of [...programQuestions, ...regionalQuestions]) {
   validateBank(question);
   validateBank(expandAnswers(question));
 }
@@ -64,6 +65,32 @@ for (const q of poolFor("ftc")) assert(!/\bFRC\b|FLL Challenge theme|LEGO League
 for (const q of poolFor("fll")) assert(!/\bFRC\b|\bFTC\b|Tech Challenge|Robotics Competition/.test(q.prompt), q.prompt);
 for (const q of poolFor("frc")) assert(!/\bFTC\b|\bFLL\b|Tech Challenge/.test(q.prompt), q.prompt);
 assert.deepEqual(leagueDeck("all", dayAfter(9)), starter(dayAfter(9)), "The mixed match keeps its original rotation.");
+
+// Regional questions accept local events, cities, and teams from every part of the world.
+{
+  const bank = (text: string) => {
+    const q = allQuestions.find(item => item.prompt.includes(text));
+    assert(q, text);
+    return (guess: string) => matchAnswer(expandAnswers(q).answers, guess, true).answer?.name;
+  };
+  const check = (text: string, accepted: [string, string][], rejected: string[]) => {
+    const find = bank(text);
+    for (const [guess, name] of accepted) assert.equal(find(guess), name, text + " → " + guess);
+    for (const guess of rejected) assert.equal(find(guess), undefined, text + " → " + guess);
+  };
+  check("regional event, past or present", [["SVR","Silicon Valley Regional"],["Saint Louis","St. Louis Regional"],["10,000 Lakes","Minnesota 10,000 Lakes Regional"],["Haliç","Haliç Regional"],["regional monterrey","Monterrey Regional"]], ["Nanjing Regional","Paris Regional"]);
+  check("regional held outside", [["ISTANBUL REGIONAL","Istanbul Regional"],["İstanbul","Istanbul Regional"],["Baskent","Başkent Regional"],["Southern Cross","Southern Cross Regional"],["Regional Laguna","Laguna Regional"],["Sao Paulo","São Paulo Regional"],["Shanghai Regional","Shanghai Regional"],["New Taipei City","New Taipei City Regional"],["Israel","Israel Regional"],["Montréal","Festival de Robotique Regional"],["Canadian Pacific","Canadian Pacific Regional"]], ["Hawaii","Silicon Valley"]);
+  check("Name a city that has hosted", [["Houston Texas","Houston, TX"],["NYC","New York, NY"],["Torreon","Torreón, Mexico"],["Mississauga Ontario","Mississauga, ON"],["Ankara Turkey","Ankara, Türkiye"],["Hadera","Hadera, Israel"],["Sydney","Sydney, Australia"]], ["Atlantis"]);
+  check("city outside the United States", [["Toronto","Toronto, ON"],["Brasilia","Brasília, Brazil"]], ["Houston"]);
+  check("from Canada", [["1114","1114 Simbotics"],["Simbotics","1114 Simbotics"]], ["254","6989"]);
+  check("from Latin America", [["1156","1156 Under Control"],["LamBot","3478 PrepaTec - LamBot"]], ["PrepaTec","1114"]);
+  check("Asia-Pacific", [["FRC 3132","3132 Thunder Down Under"],["Barker Redbacks","4613 Barker Redbacks"]], ["6989"]);
+  check("Europe, the Middle East or Africa", [["6989","6989 KAISER"],["Kaiser","6989 KAISER"],["frc6989","6989 KAISER"],["FRC Team #6989","6989 KAISER"],["Kaiser 6989","6989 KAISER"],["team kaiser","6989 KAISER"],["Orbit","1690 Orbit"]], ["254","1114","69"]);
+  check("Name a country where", [["Türkiye","Turkey"],["Brasil","Brazil"],["Deutschland","Germany"],["Kosovo","Kosovo"],["Libya","Libya"]], ["Atlantis"]);
+  check("Name a place represented by an FRC district", [["PNW","Pacific Northwest"],["Chesapeake","FIRST Chesapeake"],["FIM","FIRST in Michigan"]], ["Florida"]);
+  // Saved matches hold each question, so they must not hold a whole team list.
+  for (const { question } of regionalQuestions) assert(question.answers.length <= 15, question.prompt);
+}
 // Include every wording in the audit, including ones that only gained aliases
 // because the valid answers are a fixed roster, not an open category.
 let answerCount = 0, spellingCount = 0, largeBanks = 0;

@@ -1,14 +1,17 @@
 import type { League, Program } from "./leagues.ts";
 import { programQuestions } from "./program-questions.ts";
 import { familyOf } from "./question-bank.ts";
+import { regionalQuestions, regionalTopics } from "./regional-questions.ts";
 import { seed, starter } from "./seed.ts";
 import type { Question } from "./types.ts";
 
+const added = [...programQuestions, ...regionalQuestions];
+
 // Every question in the game, for the developer desk and the answer review queue.
-export const allQuestions: Question[] = [...seed, ...programQuestions.map(p => p.question)];
+export const allQuestions: Question[] = [...seed, ...added.map(p => p.question)];
 
 // Reworded versions of one question share its answers, so a match should use only one of them.
-export const topicOf = (q: Question): string => q.category === "Game history" ? q.category : familyOf.get(q.prompt) ?? q.prompt;
+export const topicOf = (q: Question): string => q.category === "Game history" ? q.category : familyOf.get(q.prompt) ?? regionalTopics.get(q.prompt) ?? q.prompt;
 
 // Starter topics that also suit FTC, by their first wording. All other topics are FRC only.
 export const ftcTopics = new Set([
@@ -105,7 +108,7 @@ export function programsOf(q: Question): Program[] {
 export function poolFor(program: Program): Question[] {
   return [
     ...seed.filter(q => programsOf(q).includes(program)),
-    ...programQuestions.filter(p => p.programs.includes(program)).map(p => p.question),
+    ...added.filter(p => p.programs.includes(program)).map(p => p.question),
   ];
 }
 

@@ -17,7 +17,8 @@ export const MAX_ANSWERS = 1000;
 // Letters that Unicode does not split into a base letter and an accent. Without this
 // map they would be deleted, so "Şanlıurfa" and "Łódź" would lose letters.
 const LETTERS: Record<string, string> = {ı:"i",ø:"o",ł:"l",đ:"d",ð:"d",ħ:"h",ŧ:"t",ß:"ss",æ:"ae",œ:"oe",þ:"th"};
-export const fold = (s: string): string =>
+// Most answers are plain ASCII, and checking one compares thousands of spellings.
+export const fold = (s: string): string => /^[\x20-\x7e]*$/.test(s) ? s.toLowerCase() :
   s.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[ıøłđðħŧßæœþ]/g,c=>LETTERS[c]);
 export const normalize = (s: unknown): string => fold(String(s ?? "")).replace(/[^a-z0-9]/g,"");
 
