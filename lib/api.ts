@@ -1,5 +1,5 @@
 import { activityReport, recordMatch, recordPlayer } from "./daily-players.ts";
-import { approvedFor, logRejection, playable, reviewApi } from "./reviews.ts";
+import { allRejections, approvedFor, logRejection, playable, reviewApi } from "./reviews.ts";
 import { practice } from "./practice.ts";
 import { REPLAY_ENABLED, TIERS, CATEGORIES, MAX_ANSWERS, dayOf, validateBank } from "./game.ts";
 import { matchAnswer } from "./match-answer.ts";
@@ -154,25 +154,28 @@ async function bodyOf(req: Request): Promise<Json> {
   return body;
 }
 
+// Developer check for endpoints that scripts can call: "Authorization: Bearer <passcode>" or a signed-in desk session.
+// Never accept the passcode in the URL. A bad header is an error, never a quiet fall back to public access.
+async function developerAccess(req: Request, env: PitEnv, url: URL): Promise<{ developer: boolean; denied?: Response }> {
+  if (["passcode", "key", "token"].some(k => url.searchParams.has(k))) return { developer: false, denied: fail("Send the passcode in the Authorization header, not the URL.", 400) };
+  const auth = req.headers.get("authorization");
+  if (!auth) return { developer: await authorized(req, env.DB!) };
+  const bearer = /^Bearer (.+)$/.exec(auth);
+  if (!bearer) return { developer: false, denied: fail("Use Authorization: Bearer <passcode>.", 400) };
+  const check = await checkPasscode(req, env, bearer[1]);
+  return check.error ? { developer: false, denied: fail(check.error, check.status) } : { developer: true };
+}
+
 export async function api(req: Request, env: PitEnv): Promise<Response> {
   const url = new URL(req.url), endpoint = url.pathname.replace(/^\/api\//, ""), db = env.DB, today = dayOf();
   if (req.method === "POST" && req.headers.has("origin") && req.headers.get("origin") !== url.origin) return fail("Invalid request origin.", 403);
   if (endpoint === "today" && req.method === "GET") return json({ day: today });
   if (!db) return fail("The game database is temporarily unavailable.", 503);
-  // Public: today's prompts and categories. Answer banks are added only for a developer, proven by
-  // "Authorization: Bearer <passcode>" or a signed-in desk session. Never accept the passcode in the URL.
+  // Public: today's prompts and categories. Answer banks are added only for a developer.
   if (endpoint === "questions" && req.method === "GET") {
-    if (["passcode", "key", "token"].some(k => url.searchParams.has(k))) return fail("Send the passcode in the Authorization header, not the URL.", 400);
-    const auth = req.headers.get("authorization");
-    let withAnswers: boolean;
-    if (auth) {
-      const bearer = /^Bearer (.+)$/.exec(auth);
-      if (!bearer) return fail("Use Authorization: Bearer <passcode>.", 400);
-      const check = await checkPasscode(req, env, bearer[1]);
-      if (check.error) return fail(check.error, check.status);
-      withAnswers = true;
-    } else withAnswers = await authorized(req, db);
-    const deck = await deckFor(db, today);
+    const { developer: withAnswers, denied } = await developerAccess(req, env, url);
+    if (denied) return denied;
+    const deck = await deckFor(db, today, "all");
     return json({
       day: today,
       count: deck.length,
@@ -181,6 +184,14 @@ export async function api(req: Request, env: PitEnv): Promise<Response> {
         ...(withAnswers ? { answers: q.answersExplicit ? q.answers : expandAnswers(q).answers } : {})
       }))
     });
+  }
+  // Developer only and read-only. Reviewing a guess stays at the desk, in editor/reviews.
+  if (endpoint === "rejected-answers" && req.method === "GET") {
+    const { developer, denied } = await developerAccess(req, env, url);
+    if (denied) return denied;
+    if (!developer) return fail("Send the developer passcode to get rejected answers.", 403);
+    const answers = await allRejections(db);
+    return json({ count: answers.length, answers });
   }
   let body: Json = {};
   if (req.method === "POST") {

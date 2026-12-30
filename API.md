@@ -42,6 +42,32 @@ Each question then also has `answers: [{ name, tier, aliases }]`. This is the fu
 - A wrong passcode returns 403, and any `Authorization` scheme other than `Bearer` returns 400. The request never quietly falls back to prompts only.
 - Attempts are limited the same way as the desk sign-in: 10 wrong tries per address per 10 minutes, then 429. A correct passcode resets the count.
 
+## Rejected answers
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/api/rejected-answers` | `{ count, answers }`, every guess the game has turned down. Developer only. |
+
+```sh
+curl -H "Authorization: Bearer $PIT_DEVELOPER_PASSCODE" https://<your-site>/api/rejected-answers
+```
+
+Authentication follows the same rules as [Getting answers](#getting-answers): send the passcode in the `Authorization` header, or use a browser signed in to the developer desk. Without either, the reply is 403.
+
+```json
+{ "count": 1,
+  "answers": [ { "id": 12, "prompt": "Name a way to retain a component on a shaft.", "category": "Mechanisms",
+    "guess": "zip tie", "attempts": 4, "lastSeen": 1797120000000, "day": "2026-12-12", "slot": 0,
+    "status": "pending", "canonical": null, "tier": null } ] }
+```
+
+- The reply is the whole list in one go, with no paging or filters. It covers daily matches in every program, replays and practice, with the most attempted guesses first.
+- `attempts` counts how many times that exact guess was made on that prompt. `lastSeen` is the time of the latest one in Unix milliseconds. `day` and `slot` are the match day and question slot it was made in, and `slot` is -1 for practice.
+- `status` is `pending`, `approved` or `dismissed`. Approved guesses are now accepted by the game, so filter on `status` if you only want the ones that still aren't.
+- `tier` is the score tier of an approved guess, 0 to 4. `canonical` is the existing answer it was approved as an alias of, or `null` if it was approved as a new answer. Both are `null` for the other statuses.
+- Passes and guesses that got `suggestions` are not recorded.
+- This endpoint is read-only. Approve or dismiss guesses at the developer desk.
+
 ## Playing a match
 
 A match is five questions (a "deck"). It is stored on the server as a run keyed by `day|player`, so the browser never decides a score.
